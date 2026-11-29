@@ -42,18 +42,18 @@ enum class FurnitureType(
 ) {
     BUREAU("het Bureau", "Bureau", "B"),
     VLEUGEL("de Vleugel", "Vleugel", "V"),
-    OPEN_HAARD("de Open Haard", "Haard", "H"),
-    BOEKENKAST("de Boekenkast", "Kast", "K"),
-    EETTAFEL("de Eettafel", "Tafel", "T"),
+    OPEN_HAARD("de Open Haard", "Open haard", "H"),
+    BOEKENKAST("de Boekenkast", "Boekenkast", "K"),
+    EETTAFEL("de Eettafel", "Eettafel", "T"),
     KLUIS("de Kluis", "Kluis", "L"),
     BILJARTTAFEL("de Biljarttafel", "Biljart", "P"),
     SOFA("de Sofa", "Sofa", "S"),
     KROONLUCHTER("de Staande Lamp", "Lamp", "R"),
-    SCHILDERIJ("het Schilderij", "Portret", "D"),
+    SCHILDERIJ("het Schilderij", "Schilderij", "D"),
     PLANT("de Kamerplant", "Plant", "N"),
     KLOK("de Staande Klok", "Klok", "C"),
     KOFFIETAFEL("de Salontafel", "Salontafel", "O"),
-    GLOBE("de Wereldbol", "Globe", "G")
+    GLOBE("de Wereldbol", "Wereldbol", "G")
 }
 
 data class FurnitureItem(

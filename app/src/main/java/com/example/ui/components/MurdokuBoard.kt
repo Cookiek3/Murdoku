@@ -85,6 +85,8 @@ fun floorStyleForRoom(roomName: String, roomId: Int): RoomFloorStyle {
 private data class RoomBannerPlacement(
     val label: String,
     val row: Int,
+    val startCol: Int,
+    val endCol: Int,
     val centerColFraction: Float,
     val spanCols: Int
 )
@@ -148,9 +150,19 @@ fun MurdokuBoard(
             RoomBannerPlacement(
                 label = puzzle.rooms[rm].name.uppercase(Locale("nl", "NL")),
                 row = maxRow,
+                startCol = bestStart,
+                endCol = bestEnd,
                 centerColFraction = (bestStart + bestEnd + 1) / 2f,
                 spanCols = (bestEnd - bestStart + 1)
             )
+        }
+    }
+
+    val bannerBottomCells = remember(roomBanners) {
+        buildSet {
+            roomBanners.forEach { b ->
+                for (c in b.startCol..b.endCol) add(b.row to c)
+            }
         }
     }
 
@@ -341,16 +353,63 @@ fun MurdokuBoard(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (furn != null) {
-                                                FurnitureGraphic(
-                                                    type = furn.type,
-                                                    darkTheme = darkTheme,
-                                                    size = when {
-                                                        n <= 5 -> 48.dp
-                                                        n == 6 -> 40.dp
-                                                        n == 7 -> 33.dp
-                                                        else -> 28.dp
+                                                val labelOnTop = (r to c) in bannerBottomCells
+                                                val furnSize = when {
+                                                    n <= 5 -> 39.dp
+                                                    n == 6 -> 33.dp
+                                                    n == 7 -> 27.dp
+                                                    else -> 22.dp
+                                                }
+                                                Box(
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    FurnitureGraphic(
+                                                        type = furn.type,
+                                                        darkTheme = darkTheme,
+                                                        size = furnSize,
+                                                        modifier = Modifier.padding(
+                                                            top = if (labelOnTop) 9.dp else 0.dp,
+                                                            bottom = if (labelOnTop) 0.dp else 9.dp
+                                                        )
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(if (labelOnTop) Alignment.TopCenter else Alignment.BottomCenter)
+                                                            .padding(
+                                                                top = if (labelOnTop) 2.dp else 0.dp,
+                                                                bottom = if (labelOnTop) 0.dp else 2.dp,
+                                                                start = 2.dp,
+                                                                end = 2.dp
+                                                            )
+                                                            .background(
+                                                                color = Color(0xEBFFFDF7),
+                                                                shape = RoundedCornerShape(4.dp)
+                                                            )
+                                                            .border(
+                                                                width = 0.6.dp,
+                                                                color = Color(0x551A1714),
+                                                                shape = RoundedCornerShape(4.dp)
+                                                            )
+                                                            .padding(horizontal = 3.dp, vertical = 0.5.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = furn.type.shortLabelNl,
+                                                            fontSize = when {
+                                                                n <= 5 -> 7.2.sp
+                                                                n == 6 -> 6.4.sp
+                                                                n == 7 -> 5.7.sp
+                                                                else -> 5.0.sp
+                                                            },
+                                                            lineHeight = 8.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = Color(0xFF1E1A16),
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
                                                     }
-                                                )
+                                                }
                                             } else {
                                                 when (mark) {
                                                     CellMark.Empty -> Unit

@@ -628,11 +628,52 @@ fun InteractiveTutorialScreen(
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         if (furn != null) {
-                                                            FurnitureGraphic(
-                                                                type = furn.type,
-                                                                size = 50.dp,
-                                                                darkTheme = darkTheme
-                                                            )
+                                                            val labelOnTop = (r == 3 && c in 0..1)
+                                                            Box(
+                                                                modifier = Modifier.fillMaxSize(),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                FurnitureGraphic(
+                                                                    type = furn.type,
+                                                                    size = 40.dp,
+                                                                    darkTheme = darkTheme,
+                                                                    modifier = Modifier.padding(
+                                                                        top = if (labelOnTop) 9.dp else 0.dp,
+                                                                        bottom = if (labelOnTop) 0.dp else 9.dp
+                                                                    )
+                                                                )
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .align(if (labelOnTop) Alignment.TopCenter else Alignment.BottomCenter)
+                                                                        .padding(
+                                                                            top = if (labelOnTop) 2.dp else 0.dp,
+                                                                            bottom = if (labelOnTop) 0.dp else 2.dp,
+                                                                            start = 2.dp,
+                                                                            end = 2.dp
+                                                                        )
+                                                                        .background(
+                                                                            color = Color(0xEBFFFDF7),
+                                                                            shape = RoundedCornerShape(4.dp)
+                                                                        )
+                                                                        .border(
+                                                                            width = 0.6.dp,
+                                                                            color = Color(0x551A1714),
+                                                                            shape = RoundedCornerShape(4.dp)
+                                                                        )
+                                                                        .padding(horizontal = 3.dp, vertical = 0.5.dp)
+                                                                ) {
+                                                                    Text(
+                                                                        text = furn.type.shortLabelNl,
+                                                                        fontSize = 7.2.sp,
+                                                                        lineHeight = 8.sp,
+                                                                        fontWeight = FontWeight.SemiBold,
+                                                                        color = Color(0xFF1E1A16),
+                                                                        maxLines = 1,
+                                                                        softWrap = false,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
+                                                                }
+                                                            }
                                                         } else if (placedIdx != null) {
                                                             val p = tutorialPersons.first { it.index == placedIdx }
                                                             PolaroidPortraitToken(

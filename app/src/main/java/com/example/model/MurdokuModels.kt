@@ -70,6 +70,7 @@ data class RoomRegion(
 
 sealed class ClueCondition {
     abstract fun involvesPerson(personIndex: Int): Boolean
+    open fun involvesFurniture(furnitureId: Int): Boolean = false
 
     data class InRoom(val personIdx: Int, val roomId: Int, val negated: Boolean) : ClueCondition() {
         override fun involvesPerson(personIndex: Int) = personIdx == personIndex
@@ -88,12 +89,15 @@ sealed class ClueCondition {
     }
     data class NearFurniture(val personIdx: Int, val furnitureId: Int, val negated: Boolean) : ClueCondition() {
         override fun involvesPerson(personIndex: Int) = personIdx == personIndex
+        override fun involvesFurniture(furnitureId: Int) = this.furnitureId == furnitureId
     }
     data class SameRowAsFurniture(val personIdx: Int, val furnitureId: Int) : ClueCondition() {
         override fun involvesPerson(personIndex: Int) = personIdx == personIndex
+        override fun involvesFurniture(furnitureId: Int) = this.furnitureId == furnitureId
     }
     data class SameColAsFurniture(val personIdx: Int, val furnitureId: Int) : ClueCondition() {
         override fun involvesPerson(personIndex: Int) = personIdx == personIndex
+        override fun involvesFurniture(furnitureId: Int) = this.furnitureId == furnitureId
     }
     data class DiagonallyAdjacent(val personA: Int, val personB: Int, val negated: Boolean) : ClueCondition() {
         override fun involvesPerson(personIndex: Int) = personA == personIndex || personB == personIndex
@@ -118,6 +122,7 @@ data class Clue(
     val condition: ClueCondition
 ) {
     fun involvesPerson(personIndex: Int): Boolean = condition.involvesPerson(personIndex)
+    fun involvesFurniture(furnitureId: Int): Boolean = condition.involvesFurniture(furnitureId)
 }
 
 data class PuzzleDefinition(

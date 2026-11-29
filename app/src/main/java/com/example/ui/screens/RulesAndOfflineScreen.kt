@@ -70,6 +70,7 @@ fun RulesAndOfflineScreen(
     onSetSoundEffects: (Boolean) -> Unit = {},
     onExportDifficultySamplePdf: (Difficulty) -> Unit,
     onReplayIntro: () -> Unit = {},
+    onStartTutorial: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -394,6 +395,21 @@ fun RulesAndOfflineScreen(
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = onStartTutorial,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("start_tutorial_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Interactieve tutorial starten")
                     }
                 }
             }

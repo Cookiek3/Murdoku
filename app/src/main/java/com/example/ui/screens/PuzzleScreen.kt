@@ -400,7 +400,7 @@ fun PuzzleScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "Tip: Tik op een personage onder de plattegrond om diens persoonlijke aanwijzingen te openen en af te vinken.",
+                        text = "Tik op een personage onder de plattegrond om diens persoonlijke aanwijzingen te openen en af te vinken.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -560,7 +560,11 @@ private fun PuzzleHeaderBar(
                     Text(
                         text = "#${puzzle.puzzleNumber} • ${puzzle.difficulty.labelNl}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (isDailyPuzzle) {
                         Surface(
@@ -579,8 +583,10 @@ private fun PuzzleHeaderBar(
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
-                                    text = "Dagelijks",
+                                    text = "Dag",
                                     style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
@@ -588,7 +594,7 @@ private fun PuzzleHeaderBar(
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Timer,
@@ -600,6 +606,8 @@ private fun PuzzleHeaderBar(
                             text = formatDuration(progress.elapsedSeconds),
                             fontFamily = JetBrainsMonoFamily,
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            softWrap = false,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -613,17 +621,6 @@ private fun PuzzleHeaderBar(
             }
 
             IconButton(
-                onClick = onToggleSound,
-                modifier = Modifier.testTag("puzzle_sound_toggle")
-            ) {
-                Icon(
-                    imageVector = if (soundEffectsEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                    contentDescription = if (soundEffectsEnabled) "Geluid uitzetten" else "Geluid aanzetten",
-                    tint = if (soundEffectsEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            IconButton(
                 onClick = onToggleDarkMode,
                 modifier = Modifier.testTag("puzzle_dark_mode_toggle")
             ) {
@@ -631,17 +628,6 @@ private fun PuzzleHeaderBar(
                     imageVector = if (darkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                     contentDescription = if (darkTheme) "Lichte modus" else "Donkere modus",
                     tint = MaterialTheme.colorScheme.secondary
-                )
-            }
-
-            IconButton(
-                onClick = onToggleBookmark,
-                modifier = Modifier.testTag("bookmark_puzzle_button")
-            ) {
-                Icon(
-                    imageVector = if (progress.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    contentDescription = if (progress.isBookmarked) "Bewaard verwijderen" else "Zaak bewaren",
-                    tint = if (progress.isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -659,6 +645,35 @@ private fun PuzzleHeaderBar(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false }
                 ) {
+                    DropdownMenuItem(
+                        text = { Text(if (progress.isBookmarked) "Bewaard verwijderen" else "Zaak bewaren") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (progress.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            showMenu = false
+                            onToggleBookmark()
+                        },
+                        modifier = Modifier.testTag("bookmark_puzzle_button")
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (soundEffectsEnabled) "Geluid uitzetten" else "Geluid aanzetten") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (soundEffectsEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            showMenu = false
+                            onToggleSound()
+                        },
+                        modifier = Modifier.testTag("puzzle_sound_toggle")
+                    )
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Zaakbeschrijving") },
                         leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
@@ -778,15 +793,15 @@ private fun PersonSelectorStrip(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PolaroidPortraitToken(
-                            name = person.name,
+                            name = if (person.name.length <= 10) person.name else person.name.substringBefore(" "),
                             avatarId = person.avatarId,
                             gender = person.gender,
                             accentColor = badgeColor,
                             isVictim = person.isVictim,
                             darkTheme = darkTheme,
                             tiltDegrees = tiltAngle,
-                            avatarSize = 28.dp,
-                            modifier = Modifier.width(44.dp)
+                            avatarSize = 29.dp,
+                            modifier = Modifier.width(48.dp)
                         )
                         Column {
                             Row(
@@ -810,9 +825,10 @@ private fun PersonSelectorStrip(
                             }
                             Text(
                                 text = when {
-                                    personClues.isEmpty() -> if (isPlaced) "Geplaatst" else "Tik voor plaatsen"
-                                    remainingClues == 0 -> "Alle tips afgevinkt ✓"
-                                    else -> "$remainingClues tip${if (remainingClues == 1) "" else "s"} • Bekijk"
+                                    personClues.isEmpty() -> if (isPlaced) "Geplaatst ✓" else "Tik om te plaatsen"
+                                    remainingClues == 0 -> "Aanwijzingen ✓"
+                                    personClues.size == 1 -> "1 aanwijzing"
+                                    else -> "${personClues.size} aanwijzingen"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 10.sp,

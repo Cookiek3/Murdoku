@@ -25,7 +25,8 @@ data class UserSettings(
     val dailyStreakCount: Int = 0,
     val bestDailyStreak: Int = 0,
     val githubRepository: String = "",
-    val hasCompletedIntro: Boolean = false
+    val hasCompletedIntro: Boolean = false,
+    val hasCompletedTutorial: Boolean = false
 )
 
 class AppPreferences(private val context: Context) {
@@ -42,6 +43,7 @@ class AppPreferences(private val context: Context) {
     private val keyBestDailyStreak = intPreferencesKey("best_daily_streak")
     private val keyGithubRepository = stringPreferencesKey("github_repository")
     private val keyHasCompletedIntro = booleanPreferencesKey("has_completed_intro")
+    private val keyHasCompletedTutorial = booleanPreferencesKey("has_completed_tutorial")
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
         UserSettings(
@@ -57,7 +59,8 @@ class AppPreferences(private val context: Context) {
             dailyStreakCount = prefs[keyDailyStreak] ?: 0,
             bestDailyStreak = prefs[keyBestDailyStreak] ?: 0,
             githubRepository = prefs[keyGithubRepository] ?: "",
-            hasCompletedIntro = prefs[keyHasCompletedIntro] ?: false
+            hasCompletedIntro = prefs[keyHasCompletedIntro] ?: false,
+            hasCompletedTutorial = prefs[keyHasCompletedTutorial] ?: false
         )
     }
 
@@ -108,6 +111,18 @@ class AppPreferences(private val context: Context) {
     suspend fun resetIntro() {
         context.dataStore.edit {
             it[keyHasCompletedIntro] = false
+        }
+    }
+
+    suspend fun completeTutorial() {
+        context.dataStore.edit {
+            it[keyHasCompletedTutorial] = true
+        }
+    }
+
+    suspend fun resetTutorial() {
+        context.dataStore.edit {
+            it[keyHasCompletedTutorial] = false
         }
     }
 

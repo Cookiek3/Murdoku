@@ -445,10 +445,20 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
         val puzzle = state.puzzle ?: return
         val progress = state.progress ?: return
         if (progress.isSolved) return
-        if (puzzle.furnitureAt(row, col) != null) {
+        val furnHere = puzzle.furnitureAt(row, col)
+        if (furnHere != null) {
+            if (settings.value.soundEffectsEnabled) soundManager.playSoftTick()
+            val linkedClues = puzzle.clues.filter { it.involvesFurniture(furnHere.id) }
+            val coordLabel = CellCoord(row, col).toCoordLabel()
+            val detail = if (linkedClues.isNotEmpty()) {
+                "Onderzocht: ${furnHere.type.articleAndNameNl} ($coordLabel)\n" +
+                    linkedClues.joinToString("\n") { "• ${it.textNl}" }
+            } else {
+                "Onderzocht: ${furnHere.type.articleAndNameNl} ($coordLabel) — bezet vakje (hier kan niemand staan)."
+            }
             _activeState.update {
                 it.copy(
-                    feedbackMessage = "Op een meubelstuk kan niemand staan.",
+                    feedbackMessage = detail,
                     feedbackIsError = false
                 )
             }
@@ -998,6 +1008,15 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
 
     fun replayIntro() {
         viewModelScope.launch { preferences.resetIntro() }
+    }
+
+    fun completeTutorial() {
+        if (settings.value.soundEffectsEnabled) soundManager.playPuzzleSolved()
+        viewModelScope.launch { preferences.completeTutorial() }
+    }
+
+    fun replayTutorial() {
+        viewModelScope.launch { preferences.resetTutorial() }
     }
 
     private fun computeConflicts(puzzle: PuzzleDefinition, marks: List<List<CellMark>>): Set<CellCoord> {

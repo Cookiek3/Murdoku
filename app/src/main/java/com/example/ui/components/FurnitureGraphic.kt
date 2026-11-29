@@ -5,551 +5,1100 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.model.FurnitureType
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
-private data class FurniturePalette3D(
-    val shadow: Color,
-    val woodTop: Color,
-    val woodLeft: Color,
-    val woodRight: Color,
-    val woodHighlight: Color,
-    val brassTop: Color,
-    val brassSide: Color,
-    val stoneTop: Color,
-    val stoneLeft: Color,
-    val stoneRight: Color,
-    val feltTop: Color,
-    val feltDark: Color,
-    val paper: Color,
+private data class Studio3DPalette(
     val ink: Color,
-    val velvetTop: Color,
-    val velvetLeft: Color,
-    val velvetRight: Color,
-    val glow: Color
+    val shadowCore: Color,
+    val shadowSoft: Color,
+    val highlight: Color,
+    val woodBright: Color,
+    val woodMid: Color,
+    val woodDeep: Color,
+    val woodSkirt: Color,
+    val cushionBright: Color,
+    val cushionMid: Color,
+    val cushionDeep: Color,
+    val feltBright: Color,
+    val feltMid: Color,
+    val feltShadow: Color,
+    val stoneBright: Color,
+    val stoneMid: Color,
+    val stoneDeep: Color,
+    val brassBright: Color,
+    val brassMid: Color,
+    val brassDark: Color,
+    val paperBright: Color,
+    val paperShade: Color,
+    val leafBright: Color,
+    val leafMid: Color,
+    val leafDark: Color,
+    val potBright: Color,
+    val potMid: Color,
+    val potDark: Color,
+    val warmGlowCore: Color,
+    val warmGlowEdge: Color
 )
 
-private fun palette3D(darkTheme: Boolean): FurniturePalette3D {
+private fun studio3DPalette(darkTheme: Boolean): Studio3DPalette {
     return if (darkTheme) {
-        FurniturePalette3D(
-            shadow = Color(0x7A050403),
-            woodTop = Color(0xFF7B5236),
-            woodLeft = Color(0xFF4A2E1C),
-            woodRight = Color(0xFF5F3D27),
-            woodHighlight = Color(0xFF986A4A),
-            brassTop = Color(0xFFD5A94E),
-            brassSide = Color(0xFF936E24),
-            stoneTop = Color(0xFF6B665E),
-            stoneLeft = Color(0xFF3E3B36),
-            stoneRight = Color(0xFF524E47),
-            feltTop = Color(0xFF285F42),
-            feltDark = Color(0xFF1A422D),
-            paper = Color(0xFFD5CCB8),
-            ink = Color(0xFF151311),
-            velvetTop = Color(0xFF8C3639),
-            velvetLeft = Color(0xFF531D1F),
-            velvetRight = Color(0xFF6E2729),
-            glow = Color(0x55F0B94E)
+        Studio3DPalette(
+            ink = Color(0xFF110F0D),
+            shadowCore = Color(0x75000000),
+            shadowSoft = Color(0x36000000),
+            highlight = Color(0x4CFFF6E5),
+            woodBright = Color(0xFFD8A16F),
+            woodMid = Color(0xFFA77045),
+            woodDeep = Color(0xFF734727),
+            woodSkirt = Color(0xFF56331A),
+            cushionBright = Color(0xFFF3ECE0),
+            cushionMid = Color(0xFFD7CCBA),
+            cushionDeep = Color(0xFFB4A58F),
+            feltBright = Color(0xFF3FA86E),
+            feltMid = Color(0xFF2B8453),
+            feltShadow = Color(0xFF195635),
+            stoneBright = Color(0xFFC8C0B4),
+            stoneMid = Color(0xFF968E83),
+            stoneDeep = Color(0xFF666057),
+            brassBright = Color(0xFFFFDE7A),
+            brassMid = Color(0xFFE3B146),
+            brassDark = Color(0xFF9A6F1B),
+            paperBright = Color(0xFFFDF8ED),
+            paperShade = Color(0xFFDAD0BE),
+            leafBright = Color(0xFF81D88F),
+            leafMid = Color(0xFF47A15C),
+            leafDark = Color(0xFF286C39),
+            potBright = Color(0xFFE58C67),
+            potMid = Color(0xFFB9603D),
+            potDark = Color(0xFF7D391F),
+            warmGlowCore = Color(0x8CFFDF78),
+            warmGlowEdge = Color(0x00FFAA33)
         )
     } else {
-        FurniturePalette3D(
-            shadow = Color(0x42241B12),
-            woodTop = Color(0xFFA97449),
-            woodLeft = Color(0xFF5D3A22),
-            woodRight = Color(0xFF7F5232),
-            woodHighlight = Color(0xFFC59163),
-            brassTop = Color(0xFFE0B14A),
-            brassSide = Color(0xFFA6791E),
-            stoneTop = Color(0xFF9C9488),
-            stoneLeft = Color(0xFF5B554D),
-            stoneRight = Color(0xFF787066),
-            feltTop = Color(0xFF2B7A4E),
-            feltDark = Color(0xFF1B5233),
-            paper = Color(0xFFFAF3E3),
-            ink = Color(0xFF1F1C18),
-            velvetTop = Color(0xFFA63B3E),
-            velvetLeft = Color(0xFF5F1E20),
-            velvetRight = Color(0xFF812B2E),
-            glow = Color(0x40F2B649)
+        Studio3DPalette(
+            ink = Color(0xFF1D1915),
+            shadowCore = Color(0x4518120C),
+            shadowSoft = Color(0x2018120C),
+            highlight = Color(0x66FFFFFF),
+            woodBright = Color(0xFFE1AC7B),
+            woodMid = Color(0xFFB2784A),
+            woodDeep = Color(0xFF7D4E2B),
+            woodSkirt = Color(0xFF5E381C),
+            cushionBright = Color(0xFFFFFFFF),
+            cushionMid = Color(0xFFEAE3D6),
+            cushionDeep = Color(0xFFC8BEB0),
+            feltBright = Color(0xFF3EAD70),
+            feltMid = Color(0xFF2A8754),
+            feltShadow = Color(0xFF1A5A37),
+            stoneBright = Color(0xFFE5DFD4),
+            stoneMid = Color(0xFFB6AEA2),
+            stoneDeep = Color(0xFF7E766B),
+            brassBright = Color(0xFFFFDF7A),
+            brassMid = Color(0xFFE5B344),
+            brassDark = Color(0xFFA0731C),
+            paperBright = Color(0xFFFFFFFF),
+            paperShade = Color(0xFFE2DAC9),
+            leafBright = Color(0xFF83DB91),
+            leafMid = Color(0xFF49A35E),
+            leafDark = Color(0xFF2A6D3B),
+            potBright = Color(0xFFE78E69),
+            potMid = Color(0xFFBF643F),
+            potDark = Color(0xFF843C20),
+            warmGlowCore = Color(0x70FFD866),
+            warmGlowEdge = Color(0x00FFA830)
         )
     }
 }
 
-/**
- * Tekent een 3D-isometrische balk vanuit een 2D-grondvlak (cx, cy) met halve breedte rx,
- * halve diepte ry en extrusiehoogte hUp omhoog op het scherm.
- */
-private fun DrawScope.drawIsoCuboid(
-    cx: Float,
-    cy: Float,
-    rx: Float,
-    ry: Float,
-    hUp: Float,
-    topColor: Color,
-    leftColor: Color,
-    rightColor: Color,
-    edgeHighlight: Color? = null,
-    shadowColor: Color? = null,
-    outlineColor: Color? = Color(0x991A1612)
+private fun DrawScope.drawDirectionalFloorShadow(
+    topLeft: Offset,
+    size: Size,
+    corner: Float,
+    shadowCore: Color,
+    shadowSoft: Color
 ) {
-    // Grondvlak hoeken: Noord (top), Oost (rechts), Zuid (onder), West (links)
-    val bN = Offset(cx, cy - ry)
-    val bE = Offset(cx + rx, cy)
-    val bS = Offset(cx, cy + ry)
-    val bW = Offset(cx - rx, cy)
-
-    if (shadowColor != null) {
-        val shOffset = Offset(rx * 0.14f, ry * 0.28f)
-        val shadowPath = Path().apply {
-            moveTo(bN.x + shOffset.x, bN.y + shOffset.y)
-            lineTo(bE.x + shOffset.x, bE.y + shOffset.y)
-            lineTo(bS.x + shOffset.x, bS.y + shOffset.y)
-            lineTo(bW.x + shOffset.x, bW.y + shOffset.y)
-            close()
-        }
-        drawPath(shadowPath, color = shadowColor)
-    }
-
-    val tN = Offset(bN.x, bN.y - hUp)
-    val tE = Offset(bE.x, bE.y - hUp)
-    val tS = Offset(bS.x, bS.y - hUp)
-    val tW = Offset(bW.x, bW.y - hUp)
-
-    // Linker voorvlak (tW -> tS -> bS -> bW)
-    val leftFace = Path().apply {
-        moveTo(tW.x, tW.y)
-        lineTo(tS.x, tS.y)
-        lineTo(bS.x, bS.y)
-        lineTo(bW.x, bW.y)
-        close()
-    }
-    drawPath(leftFace, color = leftColor)
-
-    // Rechter voorvlak (tS -> tE -> bE -> bS)
-    val rightFace = Path().apply {
-        moveTo(tS.x, tS.y)
-        lineTo(tE.x, tE.y)
-        lineTo(bE.x, bE.y)
-        lineTo(bS.x, bS.y)
-        close()
-    }
-    drawPath(rightFace, color = rightColor)
-
-    // Bovenste verlichte vlak (tN -> tE -> tS -> tW)
-    val topFace = Path().apply {
-        moveTo(tN.x, tN.y)
-        lineTo(tE.x, tE.y)
-        lineTo(tS.x, tS.y)
-        lineTo(tW.x, tW.y)
-        close()
-    }
-    drawPath(topFace, color = topColor)
-
-    if (edgeHighlight != null) {
-        drawLine(edgeHighlight, tW, tN, strokeWidth = 1.1f)
-        drawLine(edgeHighlight, tN, tE, strokeWidth = 1.1f)
-    }
-    if (outlineColor != null) {
-        val stroke = Stroke(width = 1.15f)
-        drawPath(leftFace, color = outlineColor, style = stroke)
-        drawPath(rightFace, color = outlineColor, style = stroke)
-        drawPath(topFace, color = outlineColor, style = stroke)
-    }
+    // Zachte verre schaduw (lichtbron linksboven -> schaduw rechtsonder)
+    drawRoundRect(
+        color = shadowSoft,
+        topLeft = Offset(topLeft.x + size.width * 0.05f, topLeft.y + size.height * 0.09f),
+        size = Size(size.width * 1.03f, size.height * 1.03f),
+        cornerRadius = CornerRadius(corner * 1.2f, corner * 1.2f)
+    )
+    // Strakkere contactschaduw direct onder object
+    drawRoundRect(
+        color = shadowCore,
+        topLeft = Offset(topLeft.x + size.width * 0.025f, topLeft.y + size.height * 0.055f),
+        size = size,
+        cornerRadius = CornerRadius(corner, corner)
+    )
 }
 
-private fun DrawScope.drawIsoCylinder(
-    cx: Float,
-    cy: Float,
-    rx: Float,
-    ry: Float,
-    hUp: Float,
-    topColor: Color,
-    sideLeftColor: Color,
-    sideRightColor: Color,
+private fun DrawScope.drawBeveled3DBlock(
+    topLeft: Offset,
+    size: Size,
+    corner: Float,
+    topBright: Color,
+    topDeep: Color,
+    skirtColor: Color,
+    skirtHeight: Float,
+    highlightColor: Color,
+    inkColor: Color,
+    strokeWidth: Float
+) {
+    // 1) Geëxtrudeerde 2.5D voorrand (dikte-lip onderaan het meubelstuk)
+    if (skirtHeight > 0.5f) {
+        drawRoundRect(
+            color = skirtColor,
+            topLeft = Offset(topLeft.x, topLeft.y + skirtHeight),
+            size = size,
+            cornerRadius = CornerRadius(corner, corner)
+        )
+        drawRoundRect(
+            color = inkColor,
+            topLeft = Offset(topLeft.x, topLeft.y + skirtHeight),
+            size = size,
+            cornerRadius = CornerRadius(corner, corner),
+            style = Stroke(width = strokeWidth)
+        )
+    }
+
+    // 2) Bovenoppervlak met 45-graden directionele belichting (linksboven verlicht -> rechtsonder schaduw)
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(topBright, lerp(topBright, topDeep, 0.45f), topDeep),
+            start = topLeft,
+            end = Offset(topLeft.x + size.width, topLeft.y + size.height)
+        ),
+        topLeft = topLeft,
+        size = size,
+        cornerRadius = CornerRadius(corner, corner)
+    )
+
+    // 3) Kanten-glans op bovenste en linkerrand
+    val inset = strokeWidth * 0.9f
+    drawLine(
+        color = highlightColor,
+        start = Offset(topLeft.x + corner.coerceAtLeast(inset * 2f), topLeft.y + inset),
+        end = Offset(topLeft.x + size.width - corner.coerceAtLeast(inset * 2f), topLeft.y + inset),
+        strokeWidth = (strokeWidth * 0.85f).coerceAtLeast(1f),
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        color = highlightColor.copy(alpha = highlightColor.alpha * 0.7f),
+        start = Offset(topLeft.x + inset, topLeft.y + corner.coerceAtLeast(inset * 2f)),
+        end = Offset(topLeft.x + inset, topLeft.y + size.height - corner.coerceAtLeast(inset * 2f)),
+        strokeWidth = (strokeWidth * 0.75f).coerceAtLeast(1f),
+        cap = StrokeCap.Round
+    )
+
+    // 4) Strakke inktomlijning
+    drawRoundRect(
+        color = inkColor,
+        topLeft = topLeft,
+        size = size,
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = strokeWidth)
+    )
+}
+
+private fun DrawScope.drawSphere3D(
+    center: Offset,
+    radius: Float,
+    bright: Color,
+    mid: Color,
+    dark: Color,
+    ink: Color,
+    strokeWidth: Float,
     shadowColor: Color? = null
 ) {
     if (shadowColor != null) {
-        drawOval(
+        drawCircle(
             color = shadowColor,
-            topLeft = Offset(cx - rx * 1.05f, cy - ry * 0.85f),
-            size = Size(rx * 2.22f, ry * 2.0f)
+            radius = radius * 1.03f,
+            center = Offset(center.x + radius * 0.16f, center.y + radius * 0.22f)
         )
     }
-
-    val bodyPath = Path().apply {
-        moveTo(cx - rx, cy - hUp)
-        lineTo(cx - rx, cy)
-        cubicTo(
-            cx - rx, cy + ry * 1.32f,
-            cx + rx, cy + ry * 1.32f,
-            cx + rx, cy
-        )
-        lineTo(cx + rx, cy - hUp)
-        close()
-    }
-    drawPath(
-        path = bodyPath,
-        brush = Brush.horizontalGradient(
-            colors = listOf(sideLeftColor, sideRightColor),
-            startX = cx - rx,
-            endX = cx + rx
-        )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(bright, mid, dark),
+            center = Offset(center.x - radius * 0.34f, center.y - radius * 0.34f),
+            radius = radius * 1.45f
+        ),
+        radius = radius,
+        center = center
     )
-
-    drawOval(
-        color = topColor,
-        topLeft = Offset(cx - rx, cy - hUp - ry),
-        size = Size(rx * 2f, ry * 2f)
+    // Speculaire lichtpunt linksboven
+    drawCircle(
+        color = Color.White.copy(alpha = 0.65f),
+        radius = (radius * 0.22f).coerceAtLeast(1.1f),
+        center = Offset(center.x - radius * 0.35f, center.y - radius * 0.35f)
     )
-    val outline = Color(0x881A1612)
-    drawPath(bodyPath, color = outline, style = Stroke(width = 1.05f))
-    drawOval(
-        color = outline,
-        topLeft = Offset(cx - rx, cy - hUp - ry),
-        size = Size(rx * 2f, ry * 2f),
-        style = Stroke(width = 1.05f)
+    drawCircle(
+        color = ink,
+        radius = radius,
+        center = center,
+        style = Stroke(width = strokeWidth)
+    )
+}
+
+private fun DrawScope.drawWarmLightBloom(
+    center: Offset,
+    radius: Float,
+    coreColor: Color,
+    edgeColor: Color
+) {
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(coreColor, coreColor.copy(alpha = coreColor.alpha * 0.42f), edgeColor),
+            center = center,
+            radius = radius
+        ),
+        radius = radius,
+        center = center
     )
 }
 
 @Composable
 fun FurnitureGraphic(
     type: FurnitureType,
-    size: Dp = 28.dp,
+    size: Dp = 36.dp,
     darkTheme: Boolean = isSystemInDarkTheme(),
     modifier: Modifier = Modifier
 ) {
-    val p = palette3D(darkTheme)
+    val p = studio3DPalette(darkTheme)
 
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
+        val stroke = (w * 0.038f).coerceIn(1.15f, 2.1f)
 
         when (type) {
             FurnitureType.BUREAU -> {
-                // 3D mahonie bureau met lades, groen vilt en gloeiende bureaulamp
-                drawIsoCuboid(
-                    cx = w * 0.5f, cy = h * 0.68f,
-                    rx = w * 0.40f, ry = h * 0.20f, hUp = h * 0.25f,
-                    topColor = p.woodTop, leftColor = p.woodLeft, rightColor = p.woodRight,
-                    edgeHighlight = p.woodHighlight, shadowColor = p.shadow
+                // Contactschaduw onder stoel & bureau
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.32f, h * 0.61f),
+                    size = Size(w * 0.36f, h * 0.26f),
+                    corner = w * 0.08f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                // Groen schrijfblad bovenop
-                drawIsoCuboid(
-                    cx = w * 0.47f, cy = h * 0.45f,
-                    rx = w * 0.20f, ry = h * 0.10f, hUp = h * 0.02f,
-                    topColor = p.feltTop, leftColor = p.feltDark, rightColor = p.feltDark
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.10f, h * 0.18f),
+                    size = Size(w * 0.80f, h * 0.49f),
+                    corner = w * 0.07f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                // Dossiervelletje op bureau
-                drawIsoCuboid(
-                    cx = w * 0.46f, cy = h * 0.43f,
-                    rx = w * 0.09f, ry = h * 0.05f, hUp = h * 0.015f,
-                    topColor = p.paper, leftColor = p.stoneRight, rightColor = p.stoneTop
+
+                // Leren bureaustoel met 3D kussenglans
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.34f, h * 0.60f),
+                    size = Size(w * 0.32f, h * 0.21f),
+                    corner = w * 0.08f,
+                    topBright = Color(0xFFB16B55),
+                    topDeep = Color(0xFF6B3626),
+                    skirtColor = Color(0xFF472015),
+                    skirtHeight = h * 0.04f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.9f
                 )
-                // 3D messing bureaulamp + warme gloed
-                drawCircle(color = p.glow, radius = w * 0.16f, center = Offset(w * 0.64f, h * 0.34f))
-                drawIsoCylinder(
-                    cx = w * 0.65f, cy = h * 0.39f,
-                    rx = w * 0.07f, ry = h * 0.04f, hUp = h * 0.09f,
-                    topColor = p.brassTop, sideLeftColor = p.brassSide, sideRightColor = p.brassTop
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.32f, h * 0.75f),
+                    size = Size(w * 0.36f, h * 0.09f),
+                    corner = w * 0.045f,
+                    topBright = Color(0xFF93503C),
+                    topDeep = Color(0xFF5A2A1C),
+                    skirtColor = Color(0xFF3E1B11),
+                    skirtHeight = h * 0.03f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.9f
+                )
+
+                // 2.5D Mahonie bureaublad met dikke voorrand & schaduwlijst
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.10f, h * 0.17f),
+                    size = Size(w * 0.80f, h * 0.45f),
+                    corner = w * 0.06f,
+                    topBright = p.woodBright,
+                    topDeep = p.woodDeep,
+                    skirtColor = p.woodSkirt,
+                    skirtHeight = h * 0.065f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
+                )
+
+                // Verdiept groen schrijfmatje met subtiele schaduw
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(p.feltShadow, p.feltMid, p.feltBright),
+                        start = Offset(w * 0.26f, h * 0.26f),
+                        end = Offset(w * 0.65f, h * 0.54f)
+                    ),
+                    topLeft = Offset(w * 0.26f, h * 0.26f),
+                    size = Size(w * 0.39f, h * 0.28f),
+                    cornerRadius = CornerRadius(w * 0.04f, w * 0.04f)
+                )
+                drawRoundRect(
+                    color = p.ink,
+                    topLeft = Offset(w * 0.26f, h * 0.26f),
+                    size = Size(w * 0.39f, h * 0.28f),
+                    cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+                    style = Stroke(width = stroke * 0.72f)
+                )
+
+                // Dossiervelletje met cast-schaduw
+                drawRoundRect(
+                    color = p.shadowCore,
+                    topLeft = Offset(w * 0.34f, h * 0.32f),
+                    size = Size(w * 0.24f, h * 0.18f),
+                    cornerRadius = CornerRadius(w * 0.02f, w * 0.02f)
+                )
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.33f, h * 0.30f),
+                    size = Size(w * 0.24f, h * 0.18f),
+                    corner = w * 0.02f,
+                    topBright = p.paperBright,
+                    topDeep = p.paperShade,
+                    skirtColor = p.paperShade,
+                    skirtHeight = 0f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.6f
+                )
+
+                // Warme gouden lichtgloed over het bureaublad vanuit de messing lamp
+                drawWarmLightBloom(
+                    center = Offset(w * 0.73f, h * 0.34f),
+                    radius = w * 0.28f,
+                    coreColor = p.warmGlowCore,
+                    edgeColor = p.warmGlowEdge
+                )
+                drawSphere3D(
+                    center = Offset(w * 0.76f, h * 0.31f),
+                    radius = w * 0.095f,
+                    bright = p.brassBright,
+                    mid = p.brassMid,
+                    dark = p.brassDark,
+                    ink = p.ink,
+                    strokeWidth = stroke * 0.8f,
+                    shadowColor = p.shadowCore
                 )
             }
 
             FurnitureType.VLEUGEL -> {
-                // 3D vleugelpiano met klavier en glanzende klep
-                drawOval(
-                    color = p.shadow,
-                    topLeft = Offset(w * 0.12f, h * 0.52f),
-                    size = Size(w * 0.78f, h * 0.36f)
-                )
-                // Piano poten
-                val legColor = p.ink
-                drawLine(legColor, Offset(w * 0.24f, h * 0.60f), Offset(w * 0.24f, h * 0.80f), strokeWidth = w * 0.055f)
-                drawLine(legColor, Offset(w * 0.76f, h * 0.58f), Offset(w * 0.76f, h * 0.78f), strokeWidth = w * 0.055f)
-                drawLine(legColor, Offset(w * 0.50f, h * 0.70f), Offset(w * 0.50f, h * 0.86f), strokeWidth = w * 0.055f)
-
-                val bodyTop = if (darkTheme) Color(0xFF34312E) else Color(0xFF282522)
-                val bodySide = if (darkTheme) Color(0xFF1F1D1B) else Color(0xFF151311)
-                val rimPath = Path().apply {
-                    moveTo(w * 0.18f, h * 0.44f)
-                    lineTo(w * 0.50f, h * 0.24f)
-                    quadraticTo(w * 0.86f, h * 0.26f, w * 0.82f, h * 0.48f)
-                    lineTo(w * 0.82f, h * 0.60f)
-                    lineTo(w * 0.48f, h * 0.74f)
-                    lineTo(w * 0.18f, h * 0.58f)
+                // Zachte vloerschaduw onder de vleugel
+                val shadowPath = Path().apply {
+                    moveTo(w * 0.19f, h * 0.23f)
+                    lineTo(w * 0.58f, h * 0.19f)
+                    cubicTo(w * 0.92f, h * 0.22f, w * 0.92f, h * 0.53f, w * 0.72f, h * 0.63f)
+                    cubicTo(w * 0.58f, h * 0.69f, w * 0.58f, h * 0.88f, w * 0.37f, h * 0.88f)
+                    lineTo(w * 0.19f, h * 0.88f)
                     close()
                 }
-                drawPath(rimPath, color = bodySide)
+                drawPath(shadowPath, color = p.shadowSoft)
 
-                val lidPath = Path().apply {
-                    moveTo(w * 0.18f, h * 0.44f)
-                    lineTo(w * 0.50f, h * 0.24f)
-                    quadraticTo(w * 0.86f, h * 0.26f, w * 0.80f, h * 0.46f)
-                    lineTo(w * 0.48f, h * 0.62f)
+                // 2.5D Geëxtrudeerde onderkant / kastwand van de piano
+                val caseSide = Path().apply {
+                    moveTo(w * 0.15f, h * 0.24f)
+                    lineTo(w * 0.54f, h * 0.20f)
+                    cubicTo(w * 0.88f, h * 0.22f, w * 0.88f, h * 0.54f, w * 0.68f, h * 0.63f)
+                    cubicTo(w * 0.54f, h * 0.69f, w * 0.54f, h * 0.85f, w * 0.34f, h * 0.85f)
+                    lineTo(w * 0.15f, h * 0.85f)
                     close()
                 }
-                drawPath(lidPath, color = bodyTop)
-                // Klavier vooraan
-                drawIsoCuboid(
-                    cx = w * 0.34f, cy = h * 0.56f,
-                    rx = w * 0.15f, ry = h * 0.07f, hUp = h * 0.04f,
-                    topColor = p.paper, leftColor = p.stoneRight, rightColor = p.stoneTop
+                drawPath(caseSide, color = Color(0xFF100E0C))
+                drawPath(caseSide, color = p.ink, style = Stroke(width = stroke, join = StrokeJoin.Round))
+
+                // Glanzende zwarte pianoklep met hoogglans radial gradient
+                val lid = Path().apply {
+                    moveTo(w * 0.15f, h * 0.17f)
+                    lineTo(w * 0.54f, h * 0.13f)
+                    cubicTo(w * 0.88f, h * 0.15f, w * 0.88f, h * 0.46f, w * 0.68f, h * 0.55f)
+                    cubicTo(w * 0.54f, h * 0.61f, w * 0.54f, h * 0.78f, w * 0.34f, h * 0.78f)
+                    lineTo(w * 0.15f, h * 0.78f)
+                    close()
+                }
+                drawPath(
+                    path = lid,
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF575049), Color(0xFF2D2925), Color(0xFF191614)),
+                        center = Offset(w * 0.34f, h * 0.28f),
+                        radius = w * 0.65f
+                    )
                 )
+                drawPath(lid, color = p.ink, style = Stroke(width = stroke, join = StrokeJoin.Round))
+
+                // Glansreflex op de lak
+                drawLine(
+                    color = Color(0x55FFFFFF),
+                    start = Offset(w * 0.22f, h * 0.22f),
+                    end = Offset(w * 0.56f, h * 0.21f),
+                    strokeWidth = stroke * 1.15f,
+                    cap = StrokeCap.Round
+                )
+
+                // Messing scharniertjes & koperen klepsteun
+                drawCircle(p.brassBright, radius = w * 0.025f, center = Offset(w * 0.19f, h * 0.34f))
+                drawCircle(p.brassBright, radius = w * 0.025f, center = Offset(w * 0.19f, h * 0.56f))
+
+                // Klavier (ivoorwitte toetsen + zwarte toetsen + klepschaduw)
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.15f, h * 0.72f),
+                    size = Size(w * 0.33f, h * 0.12f),
+                    corner = w * 0.02f,
+                    topBright = p.paperBright,
+                    topDeep = p.paperShade,
+                    skirtColor = p.stoneMid,
+                    skirtHeight = h * 0.025f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.82f
+                )
+                for (k in 0..3) {
+                    val kx = w * (0.20f + k * 0.068f)
+                    drawLine(p.ink, Offset(kx, h * 0.72f), Offset(kx, h * 0.79f), strokeWidth = stroke * 0.85f)
+                }
             }
 
             FurnitureType.OPEN_HAARD -> {
-                // 3D stenen haardmantel met diepe vuurkist & vlammenspel
-                drawIsoCuboid(
-                    cx = w * 0.5f, cy = h * 0.72f,
-                    rx = w * 0.38f, ry = h * 0.18f, hUp = h * 0.34f,
-                    topColor = p.stoneTop, leftColor = p.stoneLeft, rightColor = p.stoneRight,
-                    edgeHighlight = p.paper.copy(alpha = 0.25f), shadowColor = p.shadow
+                // Warme sfeervolle vuurgloed op de vloer rond de open haard
+                drawWarmLightBloom(
+                    center = Offset(w * 0.50f, h * 0.62f),
+                    radius = w * 0.54f,
+                    coreColor = Color(0x66FF9233),
+                    edgeColor = Color(0x00FF7700)
                 )
-                // Schoorsteen opbouw
-                drawIsoCuboid(
-                    cx = w * 0.5f, cy = h * 0.34f,
-                    rx = w * 0.20f, ry = h * 0.10f, hUp = h * 0.18f,
-                    topColor = p.stoneTop, leftColor = p.stoneLeft, rightColor = p.stoneRight
+
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.10f, h * 0.16f),
+                    size = Size(w * 0.80f, h * 0.64f),
+                    corner = w * 0.05f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                // Donkere vuuropening op rechter/voor-linker zijde
-                val firebox = Path().apply {
-                    moveTo(w * 0.26f, h * 0.54f)
-                    lineTo(w * 0.44f, h * 0.63f)
-                    lineTo(w * 0.44f, h * 0.83f)
-                    lineTo(w * 0.26f, h * 0.74f)
-                    close()
-                }
-                drawPath(firebox, color = p.ink)
-                drawCircle(color = p.glow, radius = w * 0.20f, center = Offset(w * 0.35f, h * 0.69f))
-                drawCircle(color = Color(0xFFD9642B), radius = w * 0.085f, center = Offset(w * 0.35f, h * 0.70f))
-                drawCircle(color = Color(0xFFF4C152), radius = w * 0.045f, center = Offset(w * 0.35f, h * 0.71f))
+
+                // 2.5D Gebeeldhouwde stenen schoorsteenmantel
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.10f, h * 0.15f),
+                    size = Size(w * 0.80f, h * 0.58f),
+                    corner = w * 0.05f,
+                    topBright = p.stoneBright,
+                    topDeep = p.stoneDeep,
+                    skirtColor = p.stoneDeep,
+                    skirtHeight = h * 0.07f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
+                )
+
+                // Verdiepte donkere stooknis met binnenste schaduw
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF14100D), Color(0xFF33261D))
+                    ),
+                    topLeft = Offset(w * 0.22f, h * 0.29f),
+                    size = Size(w * 0.56f, h * 0.42f),
+                    cornerRadius = CornerRadius(w * 0.04f, w * 0.04f)
+                )
+                drawRoundRect(
+                    color = p.ink,
+                    topLeft = Offset(w * 0.22f, h * 0.29f),
+                    size = Size(w * 0.56f, h * 0.42f),
+                    cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+                    style = Stroke(width = stroke * 0.85f)
+                )
+
+                // Brandende houtblokken met gloeiende sintels
+                drawLine(p.woodSkirt, Offset(w * 0.30f, h * 0.56f), Offset(w * 0.70f, h * 0.64f), strokeWidth = stroke * 2.3f, cap = StrokeCap.Round)
+                drawLine(p.woodDeep, Offset(w * 0.32f, h * 0.64f), Offset(w * 0.68f, h * 0.54f), strokeWidth = stroke * 2.1f, cap = StrokeCap.Round)
+
+                // Volumetrische vlammen & hittekern
+                drawWarmLightBloom(
+                    center = Offset(w * 0.50f, h * 0.52f),
+                    radius = w * 0.26f,
+                    coreColor = Color(0xAAFFB74D),
+                    edgeColor = Color(0x00FF6F00)
+                )
+                drawCircle(Color(0xFFE65100), radius = w * 0.135f, center = Offset(w * 0.50f, h * 0.53f))
+                drawCircle(Color(0xFFFFA726), radius = w * 0.095f, center = Offset(w * 0.49f, h * 0.52f))
+                drawCircle(Color(0xFFFFF176), radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.53f))
             }
 
             FurnitureType.BOEKENKAST -> {
-                // 3D hoge boekenkast met planken & gekleurde boekruggen
-                drawIsoCuboid(
-                    cx = w * 0.5f, cy = h * 0.74f,
-                    rx = w * 0.34f, ry = h * 0.17f, hUp = h * 0.46f,
-                    topColor = p.woodTop, leftColor = p.woodLeft, rightColor = p.woodRight,
-                    edgeHighlight = p.woodHighlight, shadowColor = p.shadow
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.11f, h * 0.18f),
+                    size = Size(w * 0.78f, h * 0.60f),
+                    corner = w * 0.05f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                // Boekrijen op het rechter voorvlak
+
+                // 2.5D Houten boekenkast met diepe voorrand
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.11f, h * 0.17f),
+                    size = Size(w * 0.78f, h * 0.56f),
+                    corner = w * 0.05f,
+                    topBright = p.woodBright,
+                    topDeep = p.woodDeep,
+                    skirtColor = p.woodSkirt,
+                    skirtHeight = h * 0.065f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
+                )
+
+                // Diepe schaduw in plankvakken
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF362010), p.woodDeep)
+                    ),
+                    topLeft = Offset(w * 0.16f, h * 0.25f),
+                    size = Size(w * 0.68f, h * 0.43f),
+                    cornerRadius = CornerRadius(w * 0.03f, w * 0.03f)
+                )
+                drawRoundRect(
+                    color = p.ink,
+                    topLeft = Offset(w * 0.16f, h * 0.25f),
+                    size = Size(w * 0.68f, h * 0.43f),
+                    cornerRadius = CornerRadius(w * 0.03f, w * 0.03f),
+                    style = Stroke(width = stroke * 0.7f)
+                )
+
+                // Boekruggen met 3D cilindrische highlights en gouden bandjes
                 val bookColors = listOf(
-                    Color(0xFF9E2A2B), Color(0xFF2B598A), Color(0xFF2E6F40),
-                    Color(0xFFC79535), Color(0xFF6B3E75)
+                    Color(0xFFD64B4B), Color(0xFF437EC2), Color(0xFF479B62),
+                    Color(0xFFE8B441), Color(0xFF985EA8), Color(0xFFE07638)
                 )
-                for (shelf in 0..1) {
-                    val baseY = h * (0.44f + shelf * 0.18f)
-                    for (b in 0..3) {
-                        val bx = w * (0.54f + b * 0.068f)
-                        val by = baseY - b * h * 0.032f
+                for (row in 0..1) {
+                    val by = h * (0.28f + row * 0.20f)
+                    for (b in 0..5) {
+                        val bx = w * (0.185f + b * 0.105f)
+                        val base = bookColors[(b + row * 2) % bookColors.size]
+                        drawBeveled3DBlock(
+                            topLeft = Offset(bx, by),
+                            size = Size(w * 0.095f, h * 0.165f),
+                            corner = w * 0.015f,
+                            topBright = lerp(base, Color.White, 0.24f),
+                            topDeep = lerp(base, Color.Black, 0.25f),
+                            skirtColor = lerp(base, Color.Black, 0.35f),
+                            skirtHeight = 0f,
+                            highlightColor = p.highlight,
+                            inkColor = p.ink,
+                            strokeWidth = stroke * 0.55f
+                        )
+                        // Gouden bandje op boekrug
                         drawLine(
-                            color = bookColors[(shelf * 2 + b) % bookColors.size],
-                            start = Offset(bx, by),
-                            end = Offset(bx, by + h * 0.12f),
-                            strokeWidth = w * 0.052f
+                            color = p.brassBright,
+                            start = Offset(bx + w * 0.018f, by + h * 0.045f),
+                            end = Offset(bx + w * 0.077f, by + h * 0.045f),
+                            strokeWidth = (stroke * 0.55f).coerceAtLeast(0.8f)
                         )
                     }
                 }
             }
 
             FurnitureType.EETTAFEL -> {
-                // 3D eettafel met 4 stoeltjes en porseleinen schaal
-                drawIsoCuboid(
-                    cx = w * 0.26f, cy = h * 0.56f,
-                    rx = w * 0.09f, ry = h * 0.05f, hUp = h * 0.14f,
-                    topColor = p.woodRight, leftColor = p.woodLeft, rightColor = p.woodRight
+                // Contactschaduw onder stoelen + tafel
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.19f, h * 0.20f),
+                    size = Size(w * 0.62f, h * 0.60f),
+                    corner = w * 0.07f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                drawIsoCuboid(
-                    cx = w * 0.74f, cy = h * 0.56f,
-                    rx = w * 0.09f, ry = h * 0.05f, hUp = h * 0.14f,
-                    topColor = p.woodRight, leftColor = p.woodLeft, rightColor = p.woodRight
+
+                // 4 Gevoerde eetkamerstoelen met 3D kussenschaduw
+                val chairs = listOf(
+                    Offset(w * 0.36f, h * 0.09f) to Size(w * 0.28f, h * 0.15f),
+                    Offset(w * 0.36f, h * 0.76f) to Size(w * 0.28f, h * 0.15f),
+                    Offset(w * 0.09f, h * 0.36f) to Size(w * 0.15f, h * 0.28f),
+                    Offset(w * 0.76f, h * 0.36f) to Size(w * 0.15f, h * 0.28f)
                 )
-                // Tafelblad op poten
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.62f,
-                    rx = w * 0.34f, ry = h * 0.17f, hUp = h * 0.20f,
-                    topColor = p.woodTop, leftColor = p.woodLeft, rightColor = p.woodRight,
-                    edgeHighlight = p.woodHighlight, shadowColor = p.shadow
+                chairs.forEach { (pos, sz) ->
+                    drawBeveled3DBlock(
+                        topLeft = pos,
+                        size = sz,
+                        corner = w * 0.05f,
+                        topBright = p.cushionBright,
+                        topDeep = p.cushionDeep,
+                        skirtColor = p.woodDeep,
+                        skirtHeight = h * 0.025f,
+                        highlightColor = p.highlight,
+                        inkColor = p.ink,
+                        strokeWidth = stroke * 0.8f
+                    )
+                }
+
+                // 2.5D Eiken eettafel met diepe houten rand
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.20f, h * 0.20f),
+                    size = Size(w * 0.60f, h * 0.57f),
+                    corner = w * 0.06f,
+                    topBright = p.woodBright,
+                    topDeep = p.woodDeep,
+                    skirtColor = p.woodSkirt,
+                    skirtHeight = h * 0.06f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
                 )
-                // Middenstuk (kandelaar / schaal)
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.42f,
-                    rx = w * 0.10f, ry = h * 0.05f, hUp = h * 0.04f,
-                    topColor = p.paper, sideLeftColor = p.stoneRight, sideRightColor = p.stoneTop
+
+                // Subtiele tafelloper + schaal met warm kaarslicht
+                drawRoundRect(
+                    color = Color(0x38FFFFFF),
+                    topLeft = Offset(w * 0.39f, h * 0.24f),
+                    size = Size(w * 0.22f, h * 0.49f),
+                    cornerRadius = CornerRadius(w * 0.02f, w * 0.02f)
                 )
+                drawWarmLightBloom(
+                    center = Offset(w * 0.50f, h * 0.48f),
+                    radius = w * 0.22f,
+                    coreColor = p.warmGlowCore,
+                    edgeColor = p.warmGlowEdge
+                )
+                drawSphere3D(
+                    center = Offset(w * 0.50f, h * 0.48f),
+                    radius = w * 0.115f,
+                    bright = p.paperBright,
+                    mid = p.paperShade,
+                    dark = p.stoneMid,
+                    ink = p.ink,
+                    strokeWidth = stroke * 0.72f,
+                    shadowColor = p.shadowCore
+                )
+                drawCircle(p.brassBright, radius = w * 0.042f, center = Offset(w * 0.50f, h * 0.48f))
             }
 
             FurnitureType.KLUIS -> {
-                // 3D stalen kluis met diepe deur en messing draaischijf
-                val steelTop = if (darkTheme) Color(0xFF6B7580) else Color(0xFF818C98)
-                val steelLeft = if (darkTheme) Color(0xFF343A42) else Color(0xFF474E57)
-                val steelRight = if (darkTheme) Color(0xFF4B535E) else Color(0xFF626B76)
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.72f,
-                    rx = w * 0.32f, ry = h * 0.16f, hUp = h * 0.38f,
-                    topColor = steelTop, leftColor = steelLeft, rightColor = steelRight,
-                    edgeHighlight = Color(0x44FFFFFF), shadowColor = p.shadow
+                val steelBright = if (darkTheme) Color(0xFF9DAAB8) else Color(0xFFB3C0CE)
+                val steelMid = if (darkTheme) Color(0xFF6B7785) else Color(0xFF818E9C)
+                val steelDeep = if (darkTheme) Color(0xFF424A54) else Color(0xFF56606C)
+                val steelSkirt = if (darkTheme) Color(0xFF282D33) else Color(0xFF394049)
+
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.17f, h * 0.16f),
+                    size = Size(w * 0.66f, h * 0.67f),
+                    corner = w * 0.09f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                // Messing draaiwiel op de deur
-                drawCircle(color = p.brassSide, radius = w * 0.11f, center = Offset(w * 0.65f, h * 0.54f))
-                drawCircle(color = p.brassTop, radius = w * 0.085f, center = Offset(w * 0.64f, h * 0.53f))
-                drawCircle(color = steelLeft, radius = w * 0.03f, center = Offset(w * 0.64f, h * 0.53f))
+
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.17f, h * 0.15f),
+                    size = Size(w * 0.66f, h * 0.64f),
+                    corner = w * 0.09f,
+                    topBright = steelBright,
+                    topDeep = steelDeep,
+                    skirtColor = steelSkirt,
+                    skirtHeight = h * 0.065f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
+                )
+
+                // Verdiepte kluisdeur naad
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.25f, h * 0.23f),
+                    size = Size(w * 0.50f, h * 0.48f),
+                    corner = w * 0.05f,
+                    topBright = steelMid,
+                    topDeep = steelDeep,
+                    skirtColor = steelSkirt,
+                    skirtHeight = 0f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.72f
+                )
+
+                // Messing scharnieren
+                drawBeveled3DBlock(Offset(w * 0.13f, h * 0.28f), Size(w * 0.08f, h * 0.12f), w * 0.02f, p.brassBright, p.brassDark, p.brassDark, 0f, p.highlight, p.ink, stroke * 0.7f)
+                drawBeveled3DBlock(Offset(w * 0.13f, h * 0.54f), Size(w * 0.08f, h * 0.12f), w * 0.02f, p.brassBright, p.brassDark, p.brassDark, 0f, p.highlight, p.ink, stroke * 0.7f)
+
+                // 3D Gouden cijferslot-draaischijf
+                drawSphere3D(
+                    center = Offset(w * 0.52f, h * 0.47f),
+                    radius = w * 0.135f,
+                    bright = p.brassBright,
+                    mid = p.brassMid,
+                    dark = p.brassDark,
+                    ink = p.ink,
+                    strokeWidth = stroke * 0.85f,
+                    shadowColor = p.shadowCore
+                )
+                drawCircle(steelDeep, radius = w * 0.042f, center = Offset(w * 0.52f, h * 0.47f))
             }
 
             FurnitureType.BILJARTTAFEL -> {
-                // 3D biljarttafel met mahonie rand, groen laken en 3D ballen
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.68f,
-                    rx = w * 0.42f, ry = h * 0.21f, hUp = h * 0.22f,
-                    topColor = p.woodTop, leftColor = p.woodLeft, rightColor = p.woodRight,
-                    edgeHighlight = p.woodHighlight, shadowColor = p.shadow
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.10f, h * 0.18f),
+                    size = Size(w * 0.80f, h * 0.60f),
+                    corner = w * 0.07f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.46f,
-                    rx = w * 0.33f, ry = h * 0.16f, hUp = h * 0.015f,
-                    topColor = p.feltTop, leftColor = p.feltDark, rightColor = p.feltDark
+
+                // Mahonie 2.5D biljartrand met houtdikte
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.10f, h * 0.17f),
+                    size = Size(w * 0.80f, h * 0.58f),
+                    corner = w * 0.07f,
+                    topBright = p.woodBright,
+                    topDeep = p.woodDeep,
+                    skirtColor = p.woodSkirt,
+                    skirtHeight = h * 0.065f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
                 )
-                drawCircle(color = p.paper, radius = w * 0.045f, center = Offset(w * 0.39f, h * 0.44f))
-                drawCircle(color = Color(0xFFD63230), radius = w * 0.045f, center = Offset(w * 0.55f, h * 0.40f))
-                drawCircle(color = Color(0xFFE0B43A), radius = w * 0.045f, center = Offset(w * 0.60f, h * 0.48f))
+
+                // Verdiept biljartlaken met binnenschaduw vanaf de randen
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(p.feltShadow, p.feltMid, p.feltBright),
+                        start = Offset(w * 0.18f, h * 0.25f),
+                        end = Offset(w * 0.82f, h * 0.67f)
+                    ),
+                    topLeft = Offset(w * 0.18f, h * 0.25f),
+                    size = Size(w * 0.64f, h * 0.42f),
+                    cornerRadius = CornerRadius(w * 0.03f, w * 0.03f)
+                )
+                drawRoundRect(
+                    color = p.ink,
+                    topLeft = Offset(w * 0.18f, h * 0.25f),
+                    size = Size(w * 0.64f, h * 0.42f),
+                    cornerRadius = CornerRadius(w * 0.03f, w * 0.03f),
+                    style = Stroke(width = stroke * 0.78f)
+                )
+
+                // 6 Diepe pockets
+                val pocketR = w * 0.045f
+                listOf(
+                    Offset(w * 0.20f, h * 0.27f), Offset(w * 0.50f, h * 0.26f), Offset(w * 0.80f, h * 0.27f),
+                    Offset(w * 0.20f, h * 0.65f), Offset(w * 0.50f, h * 0.66f), Offset(w * 0.80f, h * 0.65f)
+                ).forEach { pos ->
+                    drawCircle(p.ink, radius = pocketR, center = pos)
+                    drawCircle(Color(0x33FFFFFF), radius = pocketR * 0.7f, center = pos, style = Stroke(0.7f))
+                }
+
+                // Keu met glans + 3D biljartballen met lichtpuntjes
+                drawLine(p.woodBright, Offset(w * 0.16f, h * 0.70f), Offset(w * 0.80f, h * 0.70f), strokeWidth = stroke * 1.25f, cap = StrokeCap.Round)
+                drawSphere3D(Offset(w * 0.34f, h * 0.46f), w * 0.052f, Color.White, p.paperBright, p.paperShade, p.ink, stroke * 0.55f, p.shadowCore)
+                drawSphere3D(Offset(w * 0.60f, h * 0.40f), w * 0.052f, Color(0xFFFF7D7A), Color(0xFFD63936), Color(0xFF8A1C1A), p.ink, stroke * 0.55f, p.shadowCore)
+                drawSphere3D(Offset(w * 0.66f, h * 0.52f), w * 0.052f, Color(0xFFFFE57F), Color(0xFFF0BE3E), Color(0xFFA87B16), p.ink, stroke * 0.55f, p.shadowCore)
             }
 
             FurnitureType.SOFA -> {
-                // 3D Chesterfield-bank met zitkussens, armleuningen en rugleuning
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.70f,
-                    rx = w * 0.38f, ry = h * 0.19f, hUp = h * 0.16f,
-                    topColor = p.velvetTop, leftColor = p.velvetLeft, rightColor = p.velvetRight,
-                    shadowColor = p.shadow
+                val velvetBright = if (darkTheme) Color(0xFFCE6E67) else Color(0xFFDC7870)
+                val velvetMid = if (darkTheme) Color(0xFFA84942) else Color(0xFFB8524A)
+                val velvetDeep = if (darkTheme) Color(0xFF702924) else Color(0xFF83332C)
+                val velvetSkirt = if (darkTheme) Color(0xFF4C1916) else Color(0xFF5D211C)
+
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.11f, h * 0.19f),
+                    size = Size(w * 0.78f, h * 0.60f),
+                    corner = w * 0.16f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                // Hoge rugleuning achteraan
-                drawIsoCuboid(
-                    cx = w * 0.39f, cy = h * 0.48f,
-                    rx = w * 0.26f, ry = h * 0.11f, hUp = h * 0.18f,
-                    topColor = p.velvetTop, leftColor = p.velvetLeft, rightColor = p.velvetRight,
-                    edgeHighlight = Color(0x33FFFFFF)
+
+                // Hoofdbasis + onderlip
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.12f, h * 0.24f),
+                    size = Size(w * 0.76f, h * 0.50f),
+                    corner = w * 0.15f,
+                    topBright = velvetMid,
+                    topDeep = velvetDeep,
+                    skirtColor = velvetSkirt,
+                    skirtHeight = h * 0.06f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
                 )
+
+                // Twee dikke 3D zitkussens
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.22f, h * 0.34f),
+                    size = Size(w * 0.27f, h * 0.35f),
+                    corner = w * 0.07f,
+                    topBright = velvetBright,
+                    topDeep = velvetDeep,
+                    skirtColor = velvetSkirt,
+                    skirtHeight = h * 0.025f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.72f
+                )
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.51f, h * 0.34f),
+                    size = Size(w * 0.27f, h * 0.35f),
+                    corner = w * 0.07f,
+                    topBright = velvetBright,
+                    topDeep = velvetDeep,
+                    skirtColor = velvetSkirt,
+                    skirtHeight = h * 0.025f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke * 0.72f
+                )
+
+                // Geronde 3D armleuningen & hoge rugleuning
+                drawBeveled3DBlock(Offset(w * 0.10f, h * 0.22f), Size(w * 0.15f, h * 0.52f), w * 0.08f, velvetBright, velvetDeep, velvetSkirt, h * 0.04f, p.highlight, p.ink, stroke * 0.88f)
+                drawBeveled3DBlock(Offset(w * 0.75f, h * 0.22f), Size(w * 0.15f, h * 0.52f), w * 0.08f, velvetBright, velvetDeep, velvetSkirt, h * 0.04f, p.highlight, p.ink, stroke * 0.88f)
+                drawBeveled3DBlock(Offset(w * 0.12f, h * 0.16f), Size(w * 0.76f, h * 0.21f), w * 0.10f, velvetBright, velvetDeep, velvetSkirt, h * 0.035f, p.highlight, p.ink, stroke * 0.92f)
             }
 
             FurnitureType.KROONLUCHTER -> {
-                // 3D staande kroonluchter / messing lamp met stralende lichtkegel
-                drawCircle(color = p.glow, radius = w * 0.36f, center = Offset(w * 0.50f, h * 0.36f))
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.78f,
-                    rx = w * 0.18f, ry = h * 0.09f, hUp = h * 0.06f,
-                    topColor = p.brassTop, sideLeftColor = p.brassSide, sideRightColor = p.brassTop,
-                    shadowColor = p.shadow
+                val cx = w * 0.50f
+                val cy = h * 0.50f
+                // Rijk warme lichthalo die sfeer geeft aan de hele tegel
+                drawWarmLightBloom(
+                    center = Offset(cx, cy),
+                    radius = w * 0.52f,
+                    coreColor = p.warmGlowCore,
+                    edgeColor = p.warmGlowEdge
                 )
-                drawLine(p.brassSide, Offset(w * 0.50f, h * 0.70f), Offset(w * 0.50f, h * 0.36f), strokeWidth = w * 0.07f)
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.36f,
-                    rx = w * 0.24f, ry = h * 0.11f, hUp = h * 0.05f,
-                    topColor = Color(0xFFFFE596), sideLeftColor = p.brassSide, sideRightColor = p.brassTop
-                )
+                drawCircle(p.shadowSoft, radius = w * 0.32f, center = Offset(cx + w * 0.04f, cy + h * 0.06f))
+
+                val armR = w * 0.30f
+                for (i in 0 until 6) {
+                    val ang = (i * 60.0) * PI / 180.0
+                    val bx = cx + (cos(ang) * armR).toFloat()
+                    val by = cy + (sin(ang) * armR).toFloat()
+                    drawLine(p.brassDark, Offset(cx, cy), Offset(bx, by), strokeWidth = stroke * 1.55f, cap = StrokeCap.Round)
+                    drawLine(p.brassBright, Offset(cx, cy), Offset(bx, by), strokeWidth = stroke * 0.65f, cap = StrokeCap.Round)
+                    drawWarmLightBloom(Offset(bx, by), w * 0.16f, Color(0x88FFF0A8), p.warmGlowEdge)
+                    drawSphere3D(Offset(bx, by), w * 0.082f, Color.White, Color(0xFFFFEE96), p.brassMid, p.ink, stroke * 0.65f)
+                }
+                drawSphere3D(Offset(cx, cy), w * 0.125f, p.brassBright, p.brassMid, p.brassDark, p.ink, stroke * 0.85f)
             }
 
             FurnitureType.SCHILDERIJ -> {
-                // 3D schilderij op houten schildersezel met gouden lijst
-                drawOval(p.shadow, Offset(w * 0.24f, h * 0.68f), Size(w * 0.52f, h * 0.18f))
-                drawLine(p.woodLeft, Offset(w * 0.34f, h * 0.78f), Offset(w * 0.50f, h * 0.22f), strokeWidth = w * 0.055f, cap = StrokeCap.Round)
-                drawLine(p.woodRight, Offset(w * 0.66f, h * 0.78f), Offset(w * 0.50f, h * 0.22f), strokeWidth = w * 0.055f, cap = StrokeCap.Round)
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.56f,
-                    rx = w * 0.26f, ry = h * 0.10f, hUp = h * 0.34f,
-                    topColor = p.brassTop, leftColor = p.brassSide, rightColor = Color(0xFF3E5E7A),
-                    edgeHighlight = p.brassTop
+                drawOval(p.shadowSoft, Offset(w * 0.21f, h * 0.69f), Size(w * 0.60f, h * 0.20f))
+                drawLine(p.woodSkirt, Offset(w * 0.32f, h * 0.85f), Offset(w * 0.50f, h * 0.15f), strokeWidth = stroke * 1.85f, cap = StrokeCap.Round)
+                drawLine(p.woodDeep, Offset(w * 0.68f, h * 0.85f), Offset(w * 0.50f, h * 0.15f), strokeWidth = stroke * 1.85f, cap = StrokeCap.Round)
+
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.19f, h * 0.20f),
+                    size = Size(w * 0.62f, h * 0.49f),
+                    corner = w * 0.04f,
+                    topBright = p.brassBright,
+                    topDeep = p.brassDark,
+                    skirtColor = p.brassDark,
+                    skirtHeight = h * 0.04f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
+                )
+
+                // Lucht & atmosferisch landschap in het schilderij
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF7EC5EC), Color(0xFFD5EEFA))
+                    ),
+                    topLeft = Offset(w * 0.26f, h * 0.27f),
+                    size = Size(w * 0.48f, h * 0.35f),
+                    cornerRadius = CornerRadius(w * 0.02f, w * 0.02f)
+                )
+                val hill = Path().apply {
+                    moveTo(w * 0.26f, h * 0.62f)
+                    lineTo(w * 0.26f, h * 0.51f)
+                    quadraticTo(w * 0.43f, h * 0.39f, w * 0.57f, h * 0.52f)
+                    quadraticTo(w * 0.66f, h * 0.45f, w * 0.74f, h * 0.51f)
+                    lineTo(w * 0.74f, h * 0.62f)
+                    close()
+                }
+                drawPath(
+                    path = hill,
+                    brush = Brush.verticalGradient(listOf(p.leafMid, p.leafDark))
+                )
+                drawCircle(Color(0xFFFFE57F), radius = w * 0.055f, center = Offset(w * 0.62f, h * 0.37f))
+                drawRoundRect(
+                    color = p.ink,
+                    topLeft = Offset(w * 0.26f, h * 0.27f),
+                    size = Size(w * 0.48f, h * 0.35f),
+                    cornerRadius = CornerRadius(w * 0.02f, w * 0.02f),
+                    style = Stroke(width = stroke * 0.68f)
                 )
             }
 
             FurnitureType.PLANT -> {
-                // 3D terracotta bloempot met gelaagd groen bladerdek
-                val potTop = if (darkTheme) Color(0xFF9C5135) else Color(0xFFC46B48)
-                val potLeft = if (darkTheme) Color(0xFF622D1B) else Color(0xFF884126)
-                val potRight = if (darkTheme) Color(0xFF833E26) else Color(0xFFA85435)
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.76f,
-                    rx = w * 0.20f, ry = h * 0.10f, hUp = h * 0.24f,
-                    topColor = potTop, sideLeftColor = potLeft, sideRightColor = potRight,
-                    shadowColor = p.shadow
+                val cx = w * 0.50f
+                val cy = h * 0.50f
+                // Zachte vloerschaduw onder de plant
+                drawCircle(p.shadowSoft, radius = w * 0.42f, center = Offset(cx + w * 0.05f, cy + h * 0.06f))
+                drawCircle(p.shadowCore, radius = w * 0.31f, center = Offset(cx + w * 0.03f, cy + h * 0.04f))
+
+                // 3D Terracotta pot met rondom lichtverloop
+                drawSphere3D(
+                    center = Offset(cx, cy),
+                    radius = w * 0.28f,
+                    bright = p.potBright,
+                    mid = p.potMid,
+                    dark = p.potDark,
+                    ink = p.ink,
+                    strokeWidth = stroke * 0.85f
                 )
-                val leafDark = if (darkTheme) Color(0xFF1F4E30) else Color(0xFF235B37)
-                val leafMid = if (darkTheme) Color(0xFF2F6F45) else Color(0xFF38824F)
-                val leafBright = if (darkTheme) Color(0xFF478F5E) else Color(0xFF55A66E)
-                drawCircle(leafDark, radius = w * 0.16f, center = Offset(w * 0.36f, h * 0.44f))
-                drawCircle(leafDark, radius = w * 0.16f, center = Offset(w * 0.64f, h * 0.44f))
-                drawCircle(leafMid, radius = w * 0.17f, center = Offset(w * 0.50f, h * 0.30f))
-                drawCircle(leafBright, radius = w * 0.13f, center = Offset(w * 0.50f, h * 0.45f))
+                drawCircle(Color(0xFF362214), radius = w * 0.20f, center = Offset(cx, cy))
+
+                // 7 3D-geschaduwde bladeren met lichte & donkere bladhelft
+                for (i in 0 until 7) {
+                    val deg = i * (360f / 7f) - 18f
+                    rotate(degrees = deg, pivot = Offset(cx, cy)) {
+                        val leftHalf = Path().apply {
+                            moveTo(cx, cy)
+                            quadraticTo(cx - w * 0.14f, cy - h * 0.22f, cx, cy - h * 0.41f)
+                            close()
+                        }
+                        val rightHalf = Path().apply {
+                            moveTo(cx, cy)
+                            quadraticTo(cx + w * 0.14f, cy - h * 0.22f, cx, cy - h * 0.41f)
+                            close()
+                        }
+                        val fullLeaf = Path().apply {
+                            moveTo(cx, cy)
+                            quadraticTo(cx - w * 0.14f, cy - h * 0.22f, cx, cy - h * 0.41f)
+                            quadraticTo(cx + w * 0.14f, cy - h * 0.22f, cx, cy)
+                            close()
+                        }
+                        drawPath(leftHalf, color = p.leafBright)
+                        drawPath(rightHalf, color = p.leafMid)
+                        drawPath(fullLeaf, color = p.ink, style = Stroke(width = stroke * 0.76f, join = StrokeJoin.Round))
+                        drawLine(p.leafDark, Offset(cx, cy - h * 0.05f), Offset(cx, cy - h * 0.34f), strokeWidth = stroke * 0.55f)
+                    }
+                }
+                drawSphere3D(Offset(cx, cy), w * 0.088f, p.leafBright, p.leafMid, p.leafDark, p.ink, stroke * 0.7f)
             }
 
             FurnitureType.KLOK -> {
-                // 3D staande klok met wijzerplaat & slinger
-                drawIsoCuboid(
-                    cx = w * 0.50f, cy = h * 0.78f,
-                    rx = w * 0.20f, ry = h * 0.11f, hUp = h * 0.54f,
-                    topColor = p.woodTop, leftColor = p.woodLeft, rightColor = p.woodRight,
-                    edgeHighlight = p.woodHighlight, shadowColor = p.shadow
+                drawDirectionalFloorShadow(
+                    topLeft = Offset(w * 0.24f, h * 0.13f),
+                    size = Size(w * 0.52f, h * 0.74f),
+                    corner = w * 0.10f,
+                    shadowCore = p.shadowCore,
+                    shadowSoft = p.shadowSoft
                 )
-                drawCircle(color = p.paper, radius = w * 0.11f, center = Offset(w * 0.60f, h * 0.33f))
-                drawLine(p.ink, Offset(w * 0.60f, h * 0.33f), Offset(w * 0.60f, h * 0.25f), strokeWidth = 1.8f, cap = StrokeCap.Round)
-                drawLine(p.ink, Offset(w * 0.60f, h * 0.33f), Offset(w * 0.66f, h * 0.35f), strokeWidth = 1.8f, cap = StrokeCap.Round)
-                drawCircle(color = p.brassTop, radius = w * 0.055f, center = Offset(w * 0.60f, h * 0.58f))
+
+                drawBeveled3DBlock(
+                    topLeft = Offset(w * 0.24f, h * 0.12f),
+                    size = Size(w * 0.52f, h * 0.72f),
+                    corner = w * 0.10f,
+                    topBright = p.woodBright,
+                    topDeep = p.woodDeep,
+                    skirtColor = p.woodSkirt,
+                    skirtHeight = h * 0.06f,
+                    highlightColor = p.highlight,
+                    inkColor = p.ink,
+                    strokeWidth = stroke
+                )
+
+                val dialCenter = Offset(w * 0.50f, h * 0.35f)
+                drawSphere3D(dialCenter, w * 0.195f, p.brassBright, p.brassMid, p.brassDark, p.ink, stroke * 0.8f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(p.paperBright, p.paperShade),
+                        center = Offset(dialCenter.x - w * 0.04f, dialCenter.y - w * 0.04f),
+                        radius = w * 0.22f
+                    ),
+                    radius = w * 0.15f,
+                    center = dialCenter
+                )
+                drawLine(p.ink, dialCenter, Offset(w * 0.50f, h * 0.24f), strokeWidth = stroke * 0.9f, cap = StrokeCap.Round)
+                drawLine(p.ink, dialCenter, Offset(w * 0.59f, h * 0.38f), strokeWidth = stroke * 0.85f, cap = StrokeCap.Round)
+
+                drawBeveled3DBlock(Offset(w * 0.37f, h * 0.57f), Size(w * 0.26f, h * 0.20f), w * 0.04f, Color(0xFF422814), Color(0xFF23140A), p.woodSkirt, 0f, p.highlight, p.ink, stroke * 0.7f)
+                drawSphere3D(Offset(w * 0.50f, h * 0.69f), w * 0.058f, p.brassBright, p.brassMid, p.brassDark, p.ink, stroke * 0.5f)
             }
 
             FurnitureType.KOFFIETAFEL -> {
-                // 3D ronde salontafel met porseleinen kopje
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.72f,
-                    rx = w * 0.08f, ry = h * 0.04f, hUp = h * 0.16f,
-                    topColor = p.woodLeft, sideLeftColor = p.woodLeft, sideRightColor = p.woodRight,
-                    shadowColor = p.shadow
+                val cx = w * 0.50f
+                val cy = h * 0.49f
+                // Zachte vloerschaduw & geëxtrudeerde houten rand onder rond blad
+                drawCircle(p.shadowSoft, radius = w * 0.40f, center = Offset(cx + w * 0.04f, cy + h * 0.08f))
+                drawCircle(p.woodSkirt, radius = w * 0.36f, center = Offset(cx, cy + h * 0.055f))
+                drawCircle(p.ink, radius = w * 0.36f, center = Offset(cx, cy + h * 0.055f), style = Stroke(stroke))
+
+                // Rond eiken blad met 3D radiale lichtinval
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(p.woodBright, p.woodMid, p.woodDeep),
+                        center = Offset(cx - w * 0.10f, cy - h * 0.10f),
+                        radius = w * 0.52f
+                    ),
+                    radius = w * 0.36f,
+                    center = Offset(cx, cy)
                 )
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.54f,
-                    rx = w * 0.34f, ry = h * 0.17f, hUp = h * 0.06f,
-                    topColor = p.woodHighlight, sideLeftColor = p.woodLeft, sideRightColor = p.woodRight
-                )
-                drawIsoCylinder(
-                    cx = w * 0.48f, cy = h * 0.46f,
-                    rx = w * 0.09f, ry = h * 0.05f, hUp = h * 0.045f,
-                    topColor = p.paper, sideLeftColor = p.stoneRight, sideRightColor = p.stoneTop
-                )
+                drawCircle(p.ink, radius = w * 0.36f, center = Offset(cx, cy), style = Stroke(stroke))
+                drawCircle(p.highlight, radius = w * 0.30f, center = Offset(cx, cy), style = Stroke(stroke * 0.55f))
+
+                // Boekje met schaduw + 3D porseleinen kopje
+                drawBeveled3DBlock(Offset(w * 0.30f, h * 0.42f), Size(w * 0.22f, h * 0.25f), w * 0.03f, Color(0xFF6698CC), Color(0xFF335B85), Color(0xFF223E5C), h * 0.025f, p.highlight, p.ink, stroke * 0.68f)
+                drawSphere3D(Offset(w * 0.64f, h * 0.39f), w * 0.11f, p.paperBright, p.paperShade, p.stoneMid, p.ink, stroke * 0.65f, p.shadowCore)
+                drawCircle(Color(0xFF6B3E26), radius = w * 0.055f, center = Offset(w * 0.64f, h * 0.39f))
             }
 
             FurnitureType.GLOBE -> {
-                // 3D wereldbol op mahonie standaard met messing ring
-                drawIsoCylinder(
-                    cx = w * 0.50f, cy = h * 0.80f,
-                    rx = w * 0.18f, ry = h * 0.09f, hUp = h * 0.08f,
-                    topColor = p.woodTop, sideLeftColor = p.woodLeft, sideRightColor = p.woodRight,
-                    shadowColor = p.shadow
-                )
-                drawLine(p.woodLeft, Offset(w * 0.50f, h * 0.74f), Offset(w * 0.50f, h * 0.58f), strokeWidth = w * 0.06f)
-                val oceanBrush = Brush.radialGradient(
-                    colors = if (darkTheme) {
-                        listOf(Color(0xFF4F8DB8), Color(0xFF214A69))
-                    } else {
-                        listOf(Color(0xFF5FA2CE), Color(0xFF2A628B))
-                    },
-                    center = Offset(w * 0.43f, h * 0.36f),
-                    radius = w * 0.32f
-                )
-                drawCircle(brush = oceanBrush, radius = w * 0.23f, center = Offset(w * 0.50f, h * 0.43f))
-                drawCircle(color = p.feltTop, radius = w * 0.085f, center = Offset(w * 0.43f, h * 0.38f))
-                drawCircle(color = p.feltTop, radius = w * 0.07f, center = Offset(w * 0.58f, h * 0.48f))
+                val cx = w * 0.50f
+                val cy = h * 0.49f
+                drawCircle(p.shadowSoft, radius = w * 0.39f, center = Offset(cx + w * 0.04f, cy + h * 0.07f))
+                // 2.5D Houten voet
+                drawCircle(p.woodSkirt, radius = w * 0.34f, center = Offset(cx, cy + h * 0.05f))
+                drawCircle(p.ink, radius = w * 0.34f, center = Offset(cx, cy + h * 0.05f), style = Stroke(stroke * 0.9f))
                 drawCircle(
-                    color = p.brassTop,
-                    radius = w * 0.26f,
-                    center = Offset(w * 0.50f, h * 0.43f),
-                    style = Stroke(width = w * 0.042f)
+                    brush = Brush.radialGradient(
+                        colors = listOf(p.woodBright, p.woodMid, p.woodDeep),
+                        center = Offset(cx - w * 0.08f, cy - h * 0.08f),
+                        radius = w * 0.45f
+                    ),
+                    radius = w * 0.34f,
+                    center = Offset(cx, cy)
+                )
+                drawCircle(p.ink, radius = w * 0.34f, center = Offset(cx, cy), style = Stroke(stroke * 0.9f))
+
+                // 3D Wereldbol met oceaandiepte & speculaire hoogglans
+                drawSphere3D(
+                    center = Offset(cx, cy),
+                    radius = w * 0.27f,
+                    bright = Color(0xFF8BD7FF),
+                    mid = Color(0xFF3A84B8),
+                    dark = Color(0xFF1A4B70),
+                    ink = p.ink,
+                    strokeWidth = stroke * 0.85f,
+                    shadowColor = p.shadowCore
+                )
+                drawCircle(p.leafMid, radius = w * 0.092f, center = Offset(w * 0.42f, h * 0.42f))
+                drawCircle(p.leafBright, radius = w * 0.075f, center = Offset(w * 0.58f, h * 0.56f))
+                // Speculaire glans boog
+                drawCircle(Color.White.copy(alpha = 0.58f), radius = w * 0.055f, center = Offset(w * 0.39f, h * 0.37f))
+
+                // Messing meridiaanring met glans
+                drawArc(
+                    brush = Brush.linearGradient(listOf(p.brassBright, p.brassMid, p.brassDark)),
+                    startAngle = -55f,
+                    sweepAngle = 215f,
+                    useCenter = false,
+                    topLeft = Offset(cx - w * 0.31f, cy - h * 0.31f),
+                    size = Size(w * 0.62f, h * 0.62f),
+                    style = Stroke(width = stroke * 1.45f, cap = StrokeCap.Round)
                 )
             }
         }

@@ -37,27 +37,27 @@ val BrassContainerDark = Color(0xFF47320A)
 val SageDark = Color(0xFF79CA8F)
 val SageContainerDark = Color(0xFF174023)
 
-// Zachte, goed onderscheidbare Murdoku-kamerkleuren (geïnspireerd door de klassieke plattegronden)
+// Heldere, goed onderscheidbare Murdoku-kamerkleuren (zoals in de geïllustreerde plattegronden)
 val RoomPaletteLight = listOf(
-    Color(0xFFF6DFD2), // Warme perzik / zand
-    Color(0xFFDCEBF5), // Helder leiblauw
-    Color(0xFFDDF0E2), // Frisse serre-mint
-    Color(0xFFF4DCE4), // Roze-lavendel
-    Color(0xFFE7DFF5), // Zacht lila
-    Color(0xFFF9EFC8), // Zonnig botergeel
-    Color(0xFFD9F0EE), // Aqua-tegel
-    Color(0xFFEDE6DA)  // Warm linnen
+    Color(0xFFFBE3D3), // Warme perzik-crème
+    Color(0xFFD9EEFC), // Helder pastelblauw
+    Color(0xFFD8F2E2), // Frisse serre-mint
+    Color(0xFFFDECB8), // Zonnig botergeel
+    Color(0xFFEBE2FA), // Zacht lila-lavendel
+    Color(0xFFF8DCE7), // Zacht rozenkwarts
+    Color(0xFFD6F1ED), // Heldere aqua-tegel
+    Color(0xFFF3EAD8)  // Warm linnen-zand
 )
 
 val RoomPaletteDark = listOf(
-    Color(0xFF2B221C), // Warm walnoot
-    Color(0xFF19242E), // Nachtblauw-leisteen
-    Color(0xFF1B2920), // Donkersalie
-    Color(0xFF2B1D23), // Diep bordeaux-roos
-    Color(0xFF241E2D), // Nachtlavendel
-    Color(0xFF2B2518), // Gedempt oker
-    Color(0xFF172726), // Diep zeegroen
-    Color(0xFF23211E)  // Donker linnen
+    Color(0xFF594134), // Warm terracotta-walnoot
+    Color(0xFF304B63), // Helder leisteenblauw
+    Color(0xFF2E5340), // Helder salie-emerald
+    Color(0xFF594E2C), // Warm antiek-oker
+    Color(0xFF473A5F), // Nachtlavendel
+    Color(0xFF593746), // Gedempt bordeaux-roos
+    Color(0xFF2A514F), // Diep zeegroen-aqua
+    Color(0xFF4D463B)  // Warm donker linnen
 )
 
 // Verdachte badge-kleuren (hoog contrast voor letters/initialen)

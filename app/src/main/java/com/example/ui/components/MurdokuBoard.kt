@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +59,7 @@ import com.example.ui.theme.RoomPaletteDark
 import com.example.ui.theme.RoomPaletteLight
 import com.example.ui.theme.SuspectBadgeColors
 import com.example.ui.theme.SuspectBadgeColorsDark
+import java.util.Locale
 
 enum class RoomFloorStyle {
     PARQUET_WOOD,
@@ -92,15 +94,15 @@ fun MurdokuBoard(
     val n = puzzle.gridSize
     val roomPalette = if (darkTheme) RoomPaletteDark else RoomPaletteLight
     val suspectColors = if (darkTheme) SuspectBadgeColorsDark else SuspectBadgeColors
-    val wallBodyColor = if (darkTheme) Color(0xFF474036) else Color(0xFF2B2620)
-    val wallShadowColor = if (darkTheme) Color(0xFF0A0908) else Color(0xFF15120F)
-    val wallHighlightColor = if (darkTheme) Color(0xFF7D705D) else Color(0xFF5D5346)
-    val thinGridColor = MaterialTheme.colorScheme.outline.copy(alpha = if (darkTheme) 0.28f else 0.34f)
+    val wallBodyColor = if (darkTheme) Color(0xFF4A4237) else Color(0xFF1F1B17)
+    val wallShadowColor = if (darkTheme) Color(0xFF0A0908) else Color(0xFF110F0C)
+    val wallHighlightColor = if (darkTheme) Color(0xFF81735F) else Color(0xFF564D40)
+    val thinGridColor = if (darkTheme) Color(0x4D9E9484) else Color(0x452A241D)
     val conflictOverlay = MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
     val framePlinthColor = if (darkTheme) Color(0xFF2D2720) else Color(0xFF6B543C)
     val framePlinthBottom = if (darkTheme) Color(0xFF14110E) else Color(0xFF3E2F20)
 
-    // Bepaal het beste label-vakje voor elke kamer (bij voorkeur een vakje zonder meubel als dat kan)
+    // Zoek voor elke kamer het onderste vakje om de Murdoku-stijl kamernaam-pil onderaan te verankeren
     val roomLabelCells = remember(puzzle.puzzleNumber, puzzle.roomGrid, puzzle.furniture) {
         val map = mutableMapOf<Pair<Int, Int>, String>()
         val cellsByRoom = mutableMapOf<Int, MutableList<Pair<Int, Int>>>()
@@ -111,8 +113,11 @@ fun MurdokuBoard(
             }
         }
         cellsByRoom.forEach { (rm, cells) ->
-            val preferred = cells.firstOrNull { (r, c) -> puzzle.furnitureAt(r, c) == null } ?: cells.first()
-            map[preferred] = puzzle.rooms[rm].name
+            val maxRow = cells.maxOf { it.first }
+            val bottomCells = cells.filter { it.first == maxRow }
+            val preferred = bottomCells.firstOrNull { (r, c) -> puzzle.furnitureAt(r, c) == null }
+                ?: bottomCells[bottomCells.size / 2]
+            map[preferred] = puzzle.rooms[rm].name.uppercase(Locale("nl", "NL"))
         }
         map
     }
@@ -212,9 +217,9 @@ fun MurdokuBoard(
                                 .size(maxBoardWidth)
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .border(2.dp, wallBodyColor, RoundedCornerShape(10.dp))
+                                .border(2.2.dp, wallBodyColor, RoundedCornerShape(10.dp))
                         ) {
-                            // 1) Achtergrondlaag: Kamervloeren met unieke 3D-materialen, tapijtboorden & muurschaduwen
+                            // 1) Achtergrondlaag: levendige Murdoku-kamervloeren + muurschaduwen
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val cellW = size.width / n
                                 val cellH = size.height / n
@@ -235,7 +240,6 @@ fun MurdokuBoard(
                                             cellH = cellH,
                                             row = r,
                                             col = c,
-                                            roomId = roomId,
                                             baseColor = baseBg,
                                             style = floorStyle,
                                             darkTheme = darkTheme,
@@ -256,7 +260,7 @@ fun MurdokuBoard(
                                 }
                             }
 
-                            // 2) Interactieve cellen (meubels in 3D, verdachten op sokkeltje, kruisjes & notities)
+                            // 2) Interactieve cellen (3D meubels, gekantelde Polaroid-verdachten, kruisjes & notities)
                             Column(modifier = Modifier.fillMaxSize()) {
                                 for (r in 0 until n) {
                                     Row(
@@ -291,44 +295,15 @@ fun MurdokuBoard(
                                                         onLongClick = { onCellLongPress(r, c) }
                                                     )
                                             ) {
-                                                // Kamernaam linksboven als architectonisch naamplaatje
-                                                if (roomLabel != null) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .align(Alignment.TopStart)
-                                                            .padding(start = 3.dp, top = 3.dp, end = 2.dp)
-                                                            .background(
-                                                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                                                                shape = RoundedCornerShape(4.dp)
-                                                            )
-                                                            .border(
-                                                                width = 0.6.dp,
-                                                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-                                                                shape = RoundedCornerShape(4.dp)
-                                                            )
-                                                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = roomLabel,
-                                                            fontSize = if (n <= 6) 8.sp else 6.5.sp,
-                                                            lineHeight = 9.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                }
-
-                                                // Cel-inhoud
+                                                // Cel-inhoud gecentreerd
                                                 Box(
                                                     modifier = Modifier
                                                         .fillMaxSize()
                                                         .padding(
-                                                            top = if (roomLabel != null) 13.dp else 2.dp,
+                                                            top = 2.dp,
                                                             start = 2.dp,
                                                             end = 2.dp,
-                                                            bottom = 2.dp
+                                                            bottom = if (roomLabel != null) 8.dp else 2.dp
                                                         ),
                                                     contentAlignment = Alignment.Center
                                                 ) {
@@ -341,24 +316,24 @@ fun MurdokuBoard(
                                                                 type = furn.type,
                                                                 darkTheme = darkTheme,
                                                                 size = when {
-                                                                    n <= 5 -> 35.dp
-                                                                    n == 6 -> 30.dp
-                                                                    n == 7 -> 25.dp
-                                                                    else -> 21.dp
+                                                                    n <= 5 -> 38.dp
+                                                                    n == 6 -> 32.dp
+                                                                    n == 7 -> 27.dp
+                                                                    else -> 22.dp
                                                                 }
                                                             )
                                                             Box(
                                                                 modifier = Modifier
                                                                     .background(
-                                                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                                                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                                                                         shape = RoundedCornerShape(3.dp)
                                                                     )
                                                                     .padding(horizontal = 3.dp)
                                                             ) {
                                                                 Text(
                                                                     text = furn.type.shortLabelNl,
-                                                                    fontSize = if (n <= 6) 7.5.sp else 6.sp,
-                                                                    lineHeight = 8.5.sp,
+                                                                    fontSize = if (n <= 6) 7.sp else 5.5.sp,
+                                                                    lineHeight = 8.sp,
                                                                     fontWeight = FontWeight.SemiBold,
                                                                     color = MaterialTheme.colorScheme.onSurface,
                                                                     maxLines = 1,
@@ -375,14 +350,14 @@ fun MurdokuBoard(
                                                                         .size(if (n <= 6) 24.dp else 18.dp)
                                                                         .clip(CircleShape)
                                                                         .background(
-                                                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.50f)
+                                                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.56f)
                                                                         ),
                                                                     contentAlignment = Alignment.Center
                                                                 ) {
                                                                     Icon(
                                                                         imageVector = Icons.Rounded.Close,
                                                                         contentDescription = "Uitgesloten",
-                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                                                                         modifier = Modifier.size(if (n <= 6) 18.dp else 14.dp)
                                                                     )
                                                                 }
@@ -394,55 +369,42 @@ fun MurdokuBoard(
                                                                 } else {
                                                                     suspectColors[person.colorIndex % suspectColors.size]
                                                                 }
-                                                                Column(
-                                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                                    verticalArrangement = Arrangement.Center
-                                                                ) {
-                                                                    Box(contentAlignment = Alignment.BottomCenter) {
-                                                                        // Contactschaduw op de vloer voor 3D-piongevoel
-                                                                        Canvas(
-                                                                            modifier = Modifier
-                                                                                .width(if (n <= 6) 28.dp else 20.dp)
-                                                                                .height(6.dp)
-                                                                        ) {
-                                                                            drawOval(
-                                                                                color = Color(0x4D000000),
-                                                                                topLeft = Offset(0f, 1.dp.toPx()),
-                                                                                size = Size(size.width, size.height)
-                                                                            )
-                                                                        }
-                                                                        PersonPortraitAvatar(
-                                                                            avatarId = person.avatarId,
-                                                                            gender = person.gender,
-                                                                            ringColor = badgeColor,
-                                                                            isVictim = person.isVictim,
-                                                                            darkTheme = darkTheme,
-                                                                            size = when {
-                                                                                n <= 5 -> 30.dp
-                                                                                n == 6 -> 26.dp
-                                                                                n == 7 -> 22.dp
-                                                                                else -> 19.dp
+                                                                val tilt = if (mark.personIndex % 2 == 0) -3.5f else 3.5f
+                                                                Box(contentAlignment = Alignment.BottomCenter) {
+                                                                    Canvas(
+                                                                        modifier = Modifier
+                                                                            .width(if (n <= 6) 36.dp else 26.dp)
+                                                                            .height(6.dp)
+                                                                    ) {
+                                                                        drawOval(
+                                                                            color = Color(0x52000000),
+                                                                            topLeft = Offset(0f, 1.dp.toPx()),
+                                                                            size = Size(size.width, size.height)
+                                                                        )
+                                                                    }
+                                                                    PolaroidPortraitToken(
+                                                                        name = if (person.isVictim) "Slacht." else person.name,
+                                                                        avatarId = person.avatarId,
+                                                                        gender = person.gender,
+                                                                        accentColor = badgeColor,
+                                                                        isVictim = person.isVictim,
+                                                                        darkTheme = darkTheme,
+                                                                        tiltDegrees = tilt,
+                                                                        avatarSize = when {
+                                                                            n <= 5 -> 28.dp
+                                                                            n == 6 -> 24.dp
+                                                                            n == 7 -> 20.dp
+                                                                            else -> 17.dp
+                                                                        },
+                                                                        modifier = Modifier.width(
+                                                                            when {
+                                                                                n <= 5 -> 40.dp
+                                                                                n == 6 -> 34.dp
+                                                                                n == 7 -> 29.dp
+                                                                                else -> 24.dp
                                                                             }
                                                                         )
-                                                                    }
-                                                                    Box(
-                                                                        modifier = Modifier
-                                                                            .background(
-                                                                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                                                                                shape = RoundedCornerShape(4.dp)
-                                                                            )
-                                                                            .padding(horizontal = 3.dp)
-                                                                    ) {
-                                                                        Text(
-                                                                            text = if (person.isVictim) "Slacht." else person.name,
-                                                                            fontSize = if (n <= 6) 8.sp else 6.5.sp,
-                                                                            lineHeight = 9.sp,
-                                                                            fontWeight = FontWeight.Bold,
-                                                                            color = MaterialTheme.colorScheme.onBackground,
-                                                                            maxLines = 1,
-                                                                            overflow = TextOverflow.Ellipsis
-                                                                        )
-                                                                    }
+                                                                    )
                                                                 }
                                                             }
                                                             is CellMark.PencilNotes -> {
@@ -451,7 +413,7 @@ fun MurdokuBoard(
                                                                 Box(
                                                                     modifier = Modifier
                                                                         .background(
-                                                                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                                                                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
                                                                             shape = RoundedCornerShape(6.dp)
                                                                         )
                                                                         .padding(horizontal = 3.dp, vertical = 1.dp)
@@ -481,19 +443,49 @@ fun MurdokuBoard(
                                                         }
                                                     }
                                                 }
+
+                                                // Murdoku-stijl kamernaam-pil onderaan de kamer (zoals in het boek)
+                                                if (roomLabel != null) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .padding(bottom = 2.dp, start = 2.dp, end = 2.dp)
+                                                            .background(
+                                                                color = if (darkTheme) Color(0xEE231F1B) else Color(0xF5FCF9F2),
+                                                                shape = RoundedCornerShape(999.dp)
+                                                            )
+                                                            .border(
+                                                                width = 0.9.dp,
+                                                                color = wallBodyColor.copy(alpha = 0.85f),
+                                                                shape = RoundedCornerShape(999.dp)
+                                                            )
+                                                            .padding(horizontal = 5.dp, vertical = 0.8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = roomLabel,
+                                                            fontSize = if (n <= 6) 6.8.sp else 5.4.sp,
+                                                            lineHeight = 8.sp,
+                                                            letterSpacing = 0.3.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = if (darkTheme) Color(0xFFF3EDE2) else Color(0xFF1F1B17),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
 
-                            // 3) Voorgrondlaag: subtiele tegelvoegen en verhoogde 3D-kamermuren met schuine bovenrand
+                            // 3) Voorgrondlaag: tegelvoegen, 3D-kamermuren & Murdoku-buitenramen
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val cellW = size.width / n
                                 val cellH = size.height / n
-                                val thinPx = 0.85.dp.toPx()
-                                val wallOuterPx = 4.2.dp.toPx()
-                                val wallCorePx = 3.0.dp.toPx()
+                                val thinPx = 0.9.dp.toPx()
+                                val wallOuterPx = 4.4.dp.toPx()
+                                val wallCorePx = 3.1.dp.toPx()
                                 val wallCapPx = 1.0.dp.toPx()
 
                                 for (i in 1 until n) {
@@ -511,7 +503,6 @@ fun MurdokuBoard(
                                     )
                                 }
 
-                                // Eerst de 3D-muurschaduw / omtrek, daarna de muurkern + bovenste 3D-lichtrand
                                 for (pass in 0..2) {
                                     for (r in 0 until n) {
                                         for (c in 0 until n) {
@@ -550,12 +541,100 @@ fun MurdokuBoard(
                                         }
                                     }
                                 }
+
+                                // Murdoku-stijl raamkozijnen op enkele buitenmuren (puur decoratief op de buitenrand)
+                                val winGlass = if (darkTheme) Color(0xFF7CA7C9) else Color(0xFFD6EEF8)
+                                val winFrame = if (darkTheme) Color(0xFF28231D) else Color(0xFF1F1B17)
+                                val winThickness = 4.2.dp.toPx()
+                                val seed = puzzle.puzzleNumber
+
+                                for (i in 0 until n) {
+                                    if ((i + seed) % 3 == 1) {
+                                        // Bovenmuur raam
+                                        drawWallWindowCapsule(
+                                            cx = (i + 0.5f) * cellW,
+                                            cy = 2.dp.toPx(),
+                                            length = cellW * 0.54f,
+                                            thickness = winThickness,
+                                            horizontal = true,
+                                            glassColor = winGlass,
+                                            frameColor = winFrame
+                                        )
+                                    }
+                                    if ((i + seed * 2) % 3 == 0) {
+                                        // Linkermuur raam
+                                        drawWallWindowCapsule(
+                                            cx = 2.dp.toPx(),
+                                            cy = (i + 0.5f) * cellH,
+                                            length = cellH * 0.54f,
+                                            thickness = winThickness,
+                                            horizontal = false,
+                                            glassColor = winGlass,
+                                            frameColor = winFrame
+                                        )
+                                    }
+                                    if ((i + seed) % 3 == 2) {
+                                        // Rechtermuur raam
+                                        drawWallWindowCapsule(
+                                            cx = size.width - 2.dp.toPx(),
+                                            cy = (i + 0.5f) * cellH,
+                                            length = cellH * 0.54f,
+                                            thickness = winThickness,
+                                            horizontal = false,
+                                            glassColor = winGlass,
+                                            frameColor = winFrame
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private fun DrawScope.drawWallWindowCapsule(
+    cx: Float,
+    cy: Float,
+    length: Float,
+    thickness: Float,
+    horizontal: Boolean,
+    glassColor: Color,
+    frameColor: Color
+) {
+    val w = if (horizontal) length else thickness
+    val h = if (horizontal) thickness else length
+    val topLeft = Offset(cx - w / 2f, cy - h / 2f)
+    val radius = CornerRadius(thickness * 0.45f, thickness * 0.45f)
+    drawRoundRect(
+        color = glassColor,
+        topLeft = topLeft,
+        size = Size(w, h),
+        cornerRadius = radius
+    )
+    drawRoundRect(
+        color = frameColor,
+        topLeft = topLeft,
+        size = Size(w, h),
+        cornerRadius = radius,
+        style = Stroke(width = 1.3.dp.toPx())
+    )
+    if (horizontal) {
+        drawLine(
+            color = frameColor.copy(alpha = 0.65f),
+            start = Offset(cx - w * 0.35f, cy),
+            end = Offset(cx + w * 0.35f, cy),
+            strokeWidth = 0.9.dp.toPx()
+        )
+    } else {
+        drawLine(
+            color = frameColor.copy(alpha = 0.65f),
+            start = Offset(cx, cy - h * 0.35f),
+            end = Offset(cx, cy + h * 0.35f),
+            strokeWidth = 0.9.dp.toPx()
+        )
     }
 }
 
@@ -566,7 +645,6 @@ private fun DrawScope.drawRoomFloorCell(
     cellH: Float,
     row: Int,
     col: Int,
-    roomId: Int,
     baseColor: Color,
     style: RoomFloorStyle,
     darkTheme: Boolean,
@@ -575,10 +653,9 @@ private fun DrawScope.drawRoomFloorCell(
     hasLeftWall: Boolean,
     hasRightWall: Boolean
 ) {
-    val lightShift = if (darkTheme) Color.White else Color.White
+    val lightShift = Color.White
     val darkShift = Color.Black
 
-    // Basiskleur per cel
     drawRect(
         color = baseColor,
         topLeft = Offset(x0, y0),
@@ -593,63 +670,56 @@ private fun DrawScope.drawRoomFloorCell(
             for (i in 0 until plankCount) {
                 val py = y0 + i * plankH
                 val tone = when ((row + col + i) % 3) {
-                    0 -> lerp(baseColor, lightShift, if (darkTheme) 0.05f else 0.14f)
+                    0 -> lerp(baseColor, lightShift, if (darkTheme) 0.06f else 0.18f)
                     1 -> baseColor
-                    else -> lerp(baseColor, darkShift, if (darkTheme) 0.14f else 0.06f)
+                    else -> lerp(baseColor, darkShift, if (darkTheme) 0.15f else 0.08f)
                 }
                 drawRect(
                     color = tone,
                     topLeft = Offset(x0, py),
                     size = Size(cellW, plankH)
                 )
-                // Plank-groef
                 drawLine(
-                    color = lerp(baseColor, darkShift, if (darkTheme) 0.30f else 0.16f),
+                    color = lerp(baseColor, darkShift, if (darkTheme) 0.34f else 0.20f),
                     start = Offset(x0, py),
                     end = Offset(x0 + cellW, py),
-                    strokeWidth = 0.8f
+                    strokeWidth = 0.9f
                 )
-                // Kopse planknaad verspringend per rij
                 val jointX = x0 + cellW * (((row * 3 + col * 2 + i) % 3 + 1) * 0.25f)
                 drawLine(
-                    color = lerp(baseColor, darkShift, if (darkTheme) 0.26f else 0.14f),
+                    color = lerp(baseColor, darkShift, if (darkTheme) 0.28f else 0.17f),
                     start = Offset(jointX, py),
                     end = Offset(jointX, py + plankH),
-                    strokeWidth = 0.8f
+                    strokeWidth = 0.9f
                 )
             }
         }
 
         RoomFloorStyle.MARBLE_CHECKER -> {
-            // Klassiek landhuis-marmer dambord (2x2 subtiele tegels per vakje)
+            // Klassiek Murdoku 2x2 pastel dambord (zoals Living Room / Guest Room)
             val subW = cellW / 2f
             val subH = cellH / 2f
-            val altColor = if (darkTheme) {
-                lerp(baseColor, lightShift, 0.09f)
-            } else {
-                lerp(baseColor, darkShift, 0.09f)
-            }
-            val gloss = lightShift.copy(alpha = if (darkTheme) 0.06f else 0.20f)
+            val lightSquare = lerp(baseColor, Color.White, if (darkTheme) 0.10f else 0.56f)
+            val darkSquare = lerp(baseColor, darkShift, if (darkTheme) 0.12f else 0.04f)
+            val gloss = Color.White.copy(alpha = if (darkTheme) 0.06f else 0.24f)
             for (sr in 0..1) {
                 for (sc in 0..1) {
                     val sx = x0 + sc * subW
                     val sy = y0 + sr * subH
-                    if ((sr + sc) % 2 == 1) {
-                        drawRect(color = altColor, topLeft = Offset(sx, sy), size = Size(subW, subH))
-                    }
-                    // Glansrand linksboven
-                    drawLine(gloss, Offset(sx, sy), Offset(sx + subW, sy), strokeWidth = 0.9f)
-                    drawLine(gloss, Offset(sx, sy), Offset(sx, sy + subH), strokeWidth = 0.9f)
+                    val sqColor = if ((sr + sc) % 2 == 0) lightSquare else darkSquare
+                    drawRect(color = sqColor, topLeft = Offset(sx, sy), size = Size(subW, subH))
+                    drawLine(gloss, Offset(sx, sy), Offset(sx + subW, sy), strokeWidth = 0.8f)
+                    drawLine(gloss, Offset(sx, sy), Offset(sx, sy + subH), strokeWidth = 0.8f)
                 }
             }
         }
 
         RoomFloorStyle.STONE_TILE -> {
-            // Natuursteen / terracotta tegels met gemetseld halfsteens verband
+            // Natuursteen / terracotta tegels in halfsteens verband (zoals Bathroom)
             val rows = 2
             val tileH = cellH / rows
-            val groutColor = lerp(baseColor, darkShift, if (darkTheme) 0.34f else 0.17f)
-            val highlight = lerp(baseColor, lightShift, if (darkTheme) 0.06f else 0.18f)
+            val groutColor = lerp(baseColor, darkShift, if (darkTheme) 0.36f else 0.22f)
+            val highlight = lerp(baseColor, lightShift, if (darkTheme) 0.08f else 0.24f)
             for (i in 0 until rows) {
                 val ty = y0 + i * tileH
                 val tint = if ((row + col + i) % 2 == 0) highlight else baseColor
@@ -665,23 +735,23 @@ private fun DrawScope.drawRoomFloorCell(
         }
 
         RoomFloorStyle.CONSERVATORY_MOSAIC -> {
-            // Serre/tuin-mozaïek met ruitpatroon en licht-centrum
-            val diamondColor = lerp(baseColor, lightShift, if (darkTheme) 0.07f else 0.18f)
-            val lineColor = lerp(baseColor, darkShift, if (darkTheme) 0.26f else 0.13f)
+            // Mozaïek-tegels met ruitster-inleg (zoals Bathroom / Serre in het spel)
+            val diamondColor = lerp(baseColor, lightShift, if (darkTheme) 0.09f else 0.42f)
+            val lineColor = lerp(baseColor, darkShift, if (darkTheme) 0.28f else 0.14f)
             val cx = x0 + cellW / 2f
             val cy = y0 + cellH / 2f
             val diamond = Path().apply {
-                moveTo(cx, y0 + cellH * 0.14f)
-                lineTo(x0 + cellW * 0.86f, cy)
-                lineTo(cx, y0 + cellH * 0.86f)
-                lineTo(x0 + cellW * 0.14f, cy)
+                moveTo(cx, y0 + cellH * 0.12f)
+                lineTo(x0 + cellW * 0.88f, cy)
+                lineTo(cx, y0 + cellH * 0.88f)
+                lineTo(x0 + cellW * 0.12f, cy)
                 close()
             }
             drawPath(diamond, color = diamondColor)
-            drawPath(diamond, color = lineColor, style = Stroke(width = 0.8f))
+            drawPath(diamond, color = lineColor, style = Stroke(width = 0.75f))
             drawCircle(
-                color = lerp(baseColor, Color(0xFF3A8455), if (darkTheme) 0.18f else 0.14f),
-                radius = cellW * 0.08f,
+                color = lerp(baseColor, Color(0xFF3A8455), if (darkTheme) 0.20f else 0.16f),
+                radius = cellW * 0.075f,
                 center = Offset(cx, cy)
             )
         }
@@ -690,23 +760,23 @@ private fun DrawScope.drawRoomFloorCell(
             // Luxe geweven kamer-tapijt met warme messing/gouden rand langs kamermuren
             val carpetBody = lerp(baseColor, Color(0xFF8B3E3E), if (darkTheme) 0.14f else 0.08f)
             drawRect(color = carpetBody, topLeft = Offset(x0, y0), size = Size(cellW, cellH))
-            val weave = lerp(carpetBody, lightShift, if (darkTheme) 0.05f else 0.11f)
+            val weave = lerp(carpetBody, lightShift, if (darkTheme) 0.06f else 0.14f)
             val step = cellW / 4f
             for (k in 1..3) {
-                drawLine(weave, Offset(x0 + k * step, y0), Offset(x0 + k * step, y0 + cellH), strokeWidth = 0.6f)
-                drawLine(weave, Offset(x0, y0 + k * step), Offset(x0 + cellW, y0 + k * step), strokeWidth = 0.6f)
+                drawLine(weave, Offset(x0 + k * step, y0), Offset(x0 + k * step, y0 + cellH), strokeWidth = 0.65f)
+                drawLine(weave, Offset(x0, y0 + k * step), Offset(x0 + cellW, y0 + k * step), strokeWidth = 0.65f)
             }
-            val trimColor = if (darkTheme) Color(0x66D4A64A) else Color(0x709A6E1C)
+            val trimColor = if (darkTheme) Color(0x73D4A64A) else Color(0x889A6E1C)
             val inset = cellW * 0.12f
-            if (hasTopWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + cellW - inset, y0 + inset), strokeWidth = 1.6f)
-            if (hasBottomWall) drawLine(trimColor, Offset(x0 + inset, y0 + cellH - inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.6f)
-            if (hasLeftWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + inset, y0 + cellH - inset), strokeWidth = 1.6f)
-            if (hasRightWall) drawLine(trimColor, Offset(x0 + cellW - inset, y0 + inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.6f)
+            if (hasTopWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + cellW - inset, y0 + inset), strokeWidth = 1.7f)
+            if (hasBottomWall) drawLine(trimColor, Offset(x0 + inset, y0 + cellH - inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.7f)
+            if (hasLeftWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + inset, y0 + cellH - inset), strokeWidth = 1.7f)
+            if (hasRightWall) drawLine(trimColor, Offset(x0 + cellW - inset, y0 + inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.7f)
         }
     }
 
     // Subtiele tegel-bevel lichtrand (3D-reliëf per vakje)
-    val bevelLight = Color.White.copy(alpha = if (darkTheme) 0.06f else 0.22f)
+    val bevelLight = Color.White.copy(alpha = if (darkTheme) 0.06f else 0.24f)
     drawLine(bevelLight, Offset(x0, y0 + 0.8f), Offset(x0 + cellW, y0 + 0.8f), strokeWidth = 1f)
     drawLine(bevelLight, Offset(x0 + 0.8f, y0), Offset(x0 + 0.8f, y0 + cellH), strokeWidth = 1f)
 

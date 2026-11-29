@@ -24,7 +24,8 @@ data class UserSettings(
     val lastDailySolvedDay: Long = -1L,
     val dailyStreakCount: Int = 0,
     val bestDailyStreak: Int = 0,
-    val githubRepository: String = ""
+    val githubRepository: String = "",
+    val hasCompletedIntro: Boolean = false
 )
 
 class AppPreferences(private val context: Context) {
@@ -40,6 +41,7 @@ class AppPreferences(private val context: Context) {
     private val keyDailyStreak = intPreferencesKey("daily_streak_count")
     private val keyBestDailyStreak = intPreferencesKey("best_daily_streak")
     private val keyGithubRepository = stringPreferencesKey("github_repository")
+    private val keyHasCompletedIntro = booleanPreferencesKey("has_completed_intro")
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
         UserSettings(
@@ -54,7 +56,8 @@ class AppPreferences(private val context: Context) {
             lastDailySolvedDay = prefs[keyLastDailyDay] ?: -1L,
             dailyStreakCount = prefs[keyDailyStreak] ?: 0,
             bestDailyStreak = prefs[keyBestDailyStreak] ?: 0,
-            githubRepository = prefs[keyGithubRepository] ?: ""
+            githubRepository = prefs[keyGithubRepository] ?: "",
+            hasCompletedIntro = prefs[keyHasCompletedIntro] ?: false
         )
     }
 
@@ -90,6 +93,21 @@ class AppPreferences(private val context: Context) {
         context.dataStore.edit {
             it[keyDetectiveName] = cleanName
             it[keyDetectiveAvatarId] = avatarId
+        }
+    }
+
+    suspend fun completeIntro(name: String, avatarId: Int) {
+        val cleanName = name.trim().ifEmpty { "Inspecteur" }
+        context.dataStore.edit {
+            it[keyDetectiveName] = cleanName
+            it[keyDetectiveAvatarId] = avatarId
+            it[keyHasCompletedIntro] = true
+        }
+    }
+
+    suspend fun resetIntro() {
+        context.dataStore.edit {
+            it[keyHasCompletedIntro] = false
         }
     }
 

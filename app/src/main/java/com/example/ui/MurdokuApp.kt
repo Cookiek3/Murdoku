@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.PuzzleDefinition
 import com.example.pdf.MurdokuPdfExporter
+import com.example.ui.screens.LaytonIntroScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.PuzzleScreen
 import com.example.ui.screens.RulesAndOfflineScreen
@@ -150,16 +151,25 @@ fun MurdokuApp(
     }
 
     // BackHandler voor sub-tabbladen terug naar Zaken-overzicht
-    BackHandler(enabled = currentTab != AppTab.ZAKEN) {
+    BackHandler(enabled = settings.hasCompletedIntro && currentTab != AppTab.ZAKEN) {
         if (currentTab == AppTab.SPELEN) viewModel.pauseTimer()
         currentTab = AppTab.ZAKEN
     }
 
     MurdokuTheme(darkTheme = darkTheme) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useRail = maxWidth >= 800.dp
+        if (!settings.hasCompletedIntro) {
+            LaytonIntroScreen(
+                initialName = settings.detectiveName,
+                initialAvatarId = settings.detectiveAvatarId,
+                darkTheme = darkTheme,
+                onPlayTick = viewModel::playUiTick,
+                onCompleteIntro = viewModel::completeIntro
+            )
+        } else {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val useRail = maxWidth >= 800.dp
 
-            Scaffold(
+                Scaffold(
                 contentWindowInsets = WindowInsets.safeDrawing,
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 bottomBar = {
@@ -394,11 +404,13 @@ fun MurdokuApp(
                                         val list = viewModel.getBundlePuzzles((start until start + 5).toList())
                                         exportPuzzlesAsPdf(list, printDirectly = false)
                                     }
-                                }
+                                },
+                                onReplayIntro = viewModel::replayIntro
                             )
                         }
                     }
                 }
+            }
             }
         }
     }

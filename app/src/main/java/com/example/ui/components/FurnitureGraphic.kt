@@ -98,7 +98,8 @@ private fun DrawScope.drawIsoCuboid(
     leftColor: Color,
     rightColor: Color,
     edgeHighlight: Color? = null,
-    shadowColor: Color? = null
+    shadowColor: Color? = null,
+    outlineColor: Color? = Color(0x991A1612)
 ) {
     // Grondvlak hoeken: Noord (top), Oost (rechts), Zuid (onder), West (links)
     val bN = Offset(cx, cy - ry)
@@ -157,6 +158,12 @@ private fun DrawScope.drawIsoCuboid(
         drawLine(edgeHighlight, tW, tN, strokeWidth = 1.1f)
         drawLine(edgeHighlight, tN, tE, strokeWidth = 1.1f)
     }
+    if (outlineColor != null) {
+        val stroke = Stroke(width = 1.15f)
+        drawPath(leftFace, color = outlineColor, style = stroke)
+        drawPath(rightFace, color = outlineColor, style = stroke)
+        drawPath(topFace, color = outlineColor, style = stroke)
+    }
 }
 
 private fun DrawScope.drawIsoCylinder(
@@ -202,6 +209,14 @@ private fun DrawScope.drawIsoCylinder(
         color = topColor,
         topLeft = Offset(cx - rx, cy - hUp - ry),
         size = Size(rx * 2f, ry * 2f)
+    )
+    val outline = Color(0x881A1612)
+    drawPath(bodyPath, color = outline, style = Stroke(width = 1.05f))
+    drawOval(
+        color = outline,
+        topLeft = Offset(cx - rx, cy - hUp - ry),
+        size = Size(rx * 2f, ry * 2f),
+        style = Stroke(width = 1.05f)
     )
 }
 

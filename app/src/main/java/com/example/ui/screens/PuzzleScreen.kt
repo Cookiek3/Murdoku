@@ -100,6 +100,7 @@ import com.example.ui.ActivePuzzleUiState
 import com.example.ui.SolveToolMode
 import com.example.ui.components.MurdokuBoard
 import com.example.ui.components.PersonPortraitAvatar
+import com.example.ui.components.PolaroidPortraitToken
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.SuspectBadgeColors
 import com.example.ui.theme.SuspectBadgeColorsDark
@@ -748,6 +749,8 @@ private fun PersonSelectorStrip(
                 val remainingClues = personClues.count { it.id !in checkedClueIds }
                 val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
 
+                val tiltAngle = if (person.index % 2 == 0) -2.4f else 2.4f
+
                 Surface(
                     color = when {
                         isInspecting -> MaterialTheme.colorScheme.primaryContainer
@@ -770,17 +773,20 @@ private fun PersonSelectorStrip(
                         .testTag("select_person_${person.index}")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PersonPortraitAvatar(
+                        PolaroidPortraitToken(
+                            name = person.name,
                             avatarId = person.avatarId,
                             gender = person.gender,
-                            ringColor = badgeColor,
+                            accentColor = badgeColor,
                             isVictim = person.isVictim,
                             darkTheme = darkTheme,
-                            size = 32.dp
+                            tiltDegrees = tiltAngle,
+                            avatarSize = 28.dp,
+                            modifier = Modifier.width(44.dp)
                         )
                         Column {
                             Row(
@@ -788,9 +794,9 @@ private fun PersonSelectorStrip(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = person.name,
+                                    text = if (person.isVictim) "Slachtoffer" else person.role,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     maxLines = 1
                                 )
                                 if (isPlaced) {
@@ -803,12 +809,10 @@ private fun PersonSelectorStrip(
                                 }
                             }
                             Text(
-                                text = buildString {
-                                    append(if (person.isVictim) "Slachtoffer" else person.role)
-                                    if (personClues.isNotEmpty()) {
-                                        append(" • ")
-                                        if (remainingClues == 0) append("✓") else append("$remainingClues tip")
-                                    }
+                                text = when {
+                                    personClues.isEmpty() -> if (isPlaced) "Geplaatst" else "Tik voor plaatsen"
+                                    remainingClues == 0 -> "Alle tips afgevinkt ✓"
+                                    else -> "$remainingClues tip${if (remainingClues == 1) "" else "s"} • Bekijk"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 10.sp,

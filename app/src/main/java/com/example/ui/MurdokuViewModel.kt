@@ -987,6 +987,19 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { preferences.setDetectiveProfile(name, avatarId) }
     }
 
+    fun playUiTick() {
+        if (settings.value.soundEffectsEnabled) soundManager.playSoftTick()
+    }
+
+    fun completeIntro(name: String, avatarId: Int) {
+        if (settings.value.soundEffectsEnabled) soundManager.playPuzzleSolved()
+        viewModelScope.launch { preferences.completeIntro(name, avatarId) }
+    }
+
+    fun replayIntro() {
+        viewModelScope.launch { preferences.resetIntro() }
+    }
+
     private fun computeConflicts(puzzle: PuzzleDefinition, marks: List<List<CellMark>>): Set<CellCoord> {
         val n = puzzle.gridSize
         val placed = mutableListOf<CellCoord>()

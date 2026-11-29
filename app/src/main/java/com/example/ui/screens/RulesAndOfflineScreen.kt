@@ -69,6 +69,7 @@ fun RulesAndOfflineScreen(
     onSetIncludePdfSolution: (Boolean) -> Unit,
     onSetSoundEffects: (Boolean) -> Unit = {},
     onExportDifficultySamplePdf: (Difficulty) -> Unit,
+    onReplayIntro: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -444,6 +445,12 @@ fun RulesAndOfflineScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                    OutlinedButton(
+                        onClick = onReplayIntro,
+                        modifier = Modifier.testTag("replay_intro_button")
+                    ) {
+                        Text("Intro")
                     }
                 }
             }

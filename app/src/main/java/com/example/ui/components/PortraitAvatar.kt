@@ -1,12 +1,21 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -16,8 +25,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.model.PersonGender
 
 private data class PortraitStyle(
@@ -380,3 +394,90 @@ fun PersonPortraitAvatar(
         }
     }
 }
+
+@Composable
+fun PolaroidPortraitToken(
+    name: String,
+    avatarId: Int,
+    gender: PersonGender,
+    accentColor: Color,
+    isVictim: Boolean = false,
+    darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
+    tiltDegrees: Float = 0f,
+    avatarSize: Dp = 28.dp,
+    modifier: Modifier = Modifier
+) {
+    val frameBg = if (darkTheme) Color(0xFF28241E) else Color(0xFFFCF9F2)
+    val frameBorder = if (darkTheme) Color(0xFF6B6153) else Color(0xFF2B2620)
+    val textColor = if (darkTheme) Color(0xFFF2ECE1) else Color(0xFF1D1A16)
+    val innerBg = if (darkTheme) {
+        accentColor.copy(alpha = 0.26f)
+    } else {
+        accentColor.copy(alpha = 0.20f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = frameBg,
+        shadowElevation = 3.dp,
+        modifier = modifier
+            .graphicsLayer { rotationZ = tiltDegrees }
+            .border(1.dp, frameBorder, RoundedCornerShape(4.dp))
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+            modifier = Modifier.padding(start = 2.5.dp, end = 2.5.dp, top = 2.5.dp, bottom = 2.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(innerBg)
+                    .border(0.75.dp, accentColor.copy(alpha = 0.7f), RoundedCornerShape(2.dp))
+                    .padding(1.5.dp)
+            ) {
+                PersonPortraitAvatar(
+                    avatarId = avatarId,
+                    gender = gender,
+                    ringColor = accentColor,
+                    isVictim = isVictim,
+                    darkTheme = darkTheme,
+                    size = avatarSize
+                )
+                if (isVictim) {
+                    Canvas(modifier = Modifier.size(avatarSize)) {
+                        val pad = size.width * 0.14f
+                        val crossColor = Color(0xFFD63232)
+                        drawLine(
+                            color = crossColor,
+                            start = Offset(pad, pad),
+                            end = Offset(size.width - pad, size.height - pad),
+                            strokeWidth = (size.width * 0.10f).coerceAtLeast(1.8f),
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = crossColor,
+                            start = Offset(size.width - pad, pad),
+                            end = Offset(pad, size.height - pad),
+                            strokeWidth = (size.width * 0.10f).coerceAtLeast(1.8f),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
+            Text(
+                text = name,
+                fontSize = if (avatarSize >= 26.dp) 7.5.sp else 6.sp,
+                lineHeight = 8.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+

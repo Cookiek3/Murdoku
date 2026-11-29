@@ -9,7 +9,7 @@ Deze repository bevat een kant-en-klare GitHub Actions workflow (`.github/workfl
 ### Waarom elke GitHub-build altijd updatebaar is
 1. **Vaste pakketnaam (`applicationId`)**: blijft altijd `com.aistudio.murdokunl.vktmpr`.
 2. **Automatisch oplopende `versionCode`**: elke GitHub-build krijgt automatisch `VERSION_CODE = 100 + github.run_number` en een bijpassende `VERSION_NAME`, zodat Android nieuwe APK's altijd als een geldige update herkent.
-3. **Vaste handtekening (signing key)**: `debug.keystore.base64` wordt bij elke build hersteld naar `debug.keystore`. Daardoor heeft elke GitHub-APK exact dezelfde digitale handtekening als eerdere builds en installeer je nieuwe versies direct over de bestaande app heen zonder te verwijderen.
+3. **Vaste handtekening (signing key)**: de workflow herstelt de keystore vanuit GitHub Secret `DEBUG_KEYSTORE_BASE64`, uit `debug.keystore.base64`, of hergebruikt een gecachte keystore (en maakt er automatisch één aan als er nog geen bestaat). Daardoor installeer je nieuwe versies direct over eerdere GitHub-builds heen zonder de app te verwijderen.
 4. **Databehoud bij updates**: Room-migraties en Android Auto Backup (`murdoku_nl_offline.db` en `murdoku_preferences.preferences_pb`) bewaren je voortgang, reeksen en ranglijst automatisch.
 
 ### Hoe bouw je een nieuwe update op GitHub?
@@ -22,8 +22,9 @@ Deze repository bevat een kant-en-klare GitHub Actions workflow (`.github/workfl
    Bij een `v*`-tag (of vinkje *Maak ook een GitHub Release aan*) verschijnt de nieuwste `Murdoku-NL-*.apk` direct onder **Releases**.
 3. Open in de app het tabblad **Regels** onderaan onder *App-versie & GitHub-updates* om je geïnstalleerde versie te bekijken en direct naar je GitHub Releases-pagina te gaan.
 
-### Optioneel: eigen Play Store / Release-sleutel instellen
-Wil je daarnaast ook een gesigneerde Release-APK en `.aab` (Android App Bundle) via GitHub bouwen? Voeg dan onder **Settings → Secrets and variables → Actions** deze drie secrets toe:
+### Optioneel: eigen vaste sleutel of Play Store Release-sleutel instellen
+- **Permanente debug-sleutel**: voeg optioneel `DEBUG_KEYSTORE_BASE64` toe onder **Settings → Secrets and variables → Actions** als je niet afhankelijk wilt zijn van de workflow-cache.
+- **Release APK & AAB voor Google Play**: voeg onder **Settings → Secrets and variables → Actions** deze drie secrets toe:
 - `KEYSTORE_BASE64`: je `.jks` keystore gecodeerd als base64 (`base64 -w 0 my-upload-key.jks`)
 - `STORE_PASSWORD`: wachtwoord van je keystore
 - `KEY_PASSWORD`: wachtwoord van key alias `upload`

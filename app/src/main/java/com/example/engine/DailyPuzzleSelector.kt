@@ -29,7 +29,7 @@ object DailyPuzzleSelector {
     }
 
     /**
-     * Deterministische bijectieve permutatie over 2500 puzzels (gcd(1093, 2500) == 1),
+     * Deterministische bijectieve permutatie over 10000 puzzels (gcd(1093, 10000) == 1),
      * zodat elke dag voor alle spelers wereldwijd exact dezelfde unieke puzzel gekozen wordt.
      */
     fun puzzleNumberForDay(epochDay: Long): Int {

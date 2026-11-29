@@ -474,7 +474,7 @@ private fun DailyPuzzleCard(
                                 "Vandaag opgelost • ${formatDuration(summary.elapsedSeconds)} • ${summary.score} pt"
                             dailyState.isSolvedToday -> "Vandaag opgelost"
                             summary?.hasProgress == true -> "Bezig • ${formatDuration(summary.elapsedSeconds)}"
-                            else -> "Elke dag dezelfde puzzel uit de 2.500 zaken voor alle spelers"
+                            else -> "Elke dag dezelfde puzzel uit de 10.000 zaken voor alle spelers"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (dailyState.isSolvedToday) {

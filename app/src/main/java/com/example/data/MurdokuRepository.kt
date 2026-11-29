@@ -31,28 +31,28 @@ data class OfflineVaultStatus(
 class MurdokuRepository(private val dao: MurdokuDao) {
 
     companion object {
-        const val BASE_PUZZLE_COUNT = 2500
+        const val BASE_PUZZLE_COUNT = 10000
     }
 
     private val generationMutex = Mutex()
     private val _vaultStatus = MutableStateFlow(OfflineVaultStatus())
     val vaultStatus: StateFlow<OfflineVaultStatus> = _vaultStatus.asStateFlow()
 
-    val puzzleSummaries: Flow<List<PuzzleSummary>> = dao.observeAllPuzzles().map { list ->
-        list.map { entity ->
+    val puzzleSummaries: Flow<List<PuzzleSummary>> = dao.observePuzzleSummaries().map { list ->
+        list.map { row ->
             PuzzleSummary(
-                puzzleNumber = entity.puzzleNumber,
-                titleNl = entity.titleNl,
-                difficulty = Difficulty.valueOf(entity.difficultyName),
-                isSolved = entity.isSolved,
-                hasProgress = entity.hasProgress,
-                isBookmarked = entity.isBookmarked,
-                elapsedSeconds = entity.elapsedSeconds,
-                killerName = entity.killerName,
-                hintsUsed = entity.hintsUsed,
-                attempts = entity.attempts,
-                score = entity.score,
-                solvedAtEpochMs = entity.solvedAtEpochMs
+                puzzleNumber = row.puzzleNumber,
+                titleNl = row.titleNl,
+                difficulty = Difficulty.valueOf(row.difficultyName),
+                isSolved = row.isSolved,
+                hasProgress = row.hasProgress,
+                isBookmarked = row.isBookmarked,
+                elapsedSeconds = row.elapsedSeconds,
+                killerName = row.killerName,
+                hintsUsed = row.hintsUsed,
+                attempts = row.attempts,
+                score = row.score,
+                solvedAtEpochMs = row.solvedAtEpochMs
             )
         }
     }
@@ -98,7 +98,7 @@ class MurdokuRepository(private val dao: MurdokuDao) {
 
             // Maak eerst een snelle starter-selectie over alle 4 moeilijkheidsgraden (inclusief de Dagelijkse Puzzel)
             val todayNum = com.example.engine.DailyPuzzleSelector.getTodayInfo().puzzleNumber
-            val starterNumbers = ((1..10) + (626..635) + (1251..1260) + (1876..1885) + todayNum).distinct()
+            val starterNumbers = ((1..10) + (2501..2510) + (5001..5010) + (7501..7510) + todayNum).distinct()
             val missingStarters = starterNumbers.filter { it !in existingSet }
             if (missingStarters.isNotEmpty()) {
                 val batch = coroutineScope {
@@ -109,9 +109,9 @@ class MurdokuRepository(private val dao: MurdokuDao) {
                 _vaultStatus.value = OfflineVaultStatus(existingSet.size, BASE_PUZZLE_COUNT, true)
             }
 
-            // Genereer alle resterende zaken t/m #2500 parallel per batch voor directe offline opslag
+            // Genereer alle resterende zaken t/m #10000 parallel per batch voor directe offline opslag
             val remaining = (1..BASE_PUZZLE_COUNT).filter { it !in existingSet }
-            val chunkSize = 40
+            val chunkSize = 100
             for (chunk in remaining.chunked(chunkSize)) {
                 val entities = coroutineScope {
                     chunk.map { num -> async(Dispatchers.Default) { buildEntity(num) } }.awaitAll()

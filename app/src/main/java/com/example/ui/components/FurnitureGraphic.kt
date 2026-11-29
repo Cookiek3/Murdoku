@@ -60,10 +60,10 @@ private data class Studio3DPalette(
 private fun studio3DPalette(darkTheme: Boolean): Studio3DPalette {
     return if (darkTheme) {
         Studio3DPalette(
-            ink = Color(0xFF110F0D),
-            shadowCore = Color(0x75000000),
-            shadowSoft = Color(0x36000000),
-            highlight = Color(0x4CFFF6E5),
+            ink = Color(0xFF1A1714),
+            shadowCore = Color(0x4818120C),
+            shadowSoft = Color(0x2218120C),
+            highlight = Color(0x5CEEE5D4),
             woodBright = Color(0xFFD8A16F),
             woodMid = Color(0xFFA77045),
             woodDeep = Color(0xFF734727),

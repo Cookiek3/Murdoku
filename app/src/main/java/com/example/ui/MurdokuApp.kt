@@ -463,9 +463,9 @@ fun MurdokuApp(
                                     scope.launch {
                                         val start = when (diff) {
                                             com.example.model.Difficulty.BEGINNER -> 1
-                                            com.example.model.Difficulty.GEVORDERD -> 626
-                                            com.example.model.Difficulty.UITDAGEND -> 1251
-                                            com.example.model.Difficulty.EXPERT -> 1876
+                                            com.example.model.Difficulty.GEVORDERD -> 2501
+                                            com.example.model.Difficulty.UITDAGEND -> 5001
+                                            com.example.model.Difficulty.EXPERT -> 7501
                                         }
                                         val list = viewModel.getBundlePuzzles((start until start + 5).toList())
                                         exportPuzzlesAsPdf(list, printDirectly = false)

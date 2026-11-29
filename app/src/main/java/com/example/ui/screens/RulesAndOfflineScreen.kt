@@ -146,7 +146,7 @@ fun RulesAndOfflineScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Reismodus (Onderweg offline)", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "Alle 2.500+ puzzels, hints en PDF-export werken altijd zonder internetverbinding.",
+                                text = "Alle 10.000+ puzzels, hints en PDF-export werken altijd zonder internetverbinding.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

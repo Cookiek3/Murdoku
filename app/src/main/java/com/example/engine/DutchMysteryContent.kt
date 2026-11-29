@@ -213,9 +213,9 @@ object DutchMysteryContent {
     }
 
     fun difficultyForPuzzleNumber(puzzleNumber: Int): Difficulty = when {
-        puzzleNumber <= 625 -> Difficulty.BEGINNER
-        puzzleNumber <= 1250 -> Difficulty.GEVORDERD
-        puzzleNumber <= 1875 -> Difficulty.UITDAGEND
+        puzzleNumber <= 2500 -> Difficulty.BEGINNER
+        puzzleNumber <= 5000 -> Difficulty.GEVORDERD
+        puzzleNumber <= 7500 -> Difficulty.UITDAGEND
         else -> Difficulty.EXPERT
     }
 }

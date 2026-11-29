@@ -37,27 +37,28 @@ val BrassContainerDark = Color(0xFF47320A)
 val SageDark = Color(0xFF79CA8F)
 val SageContainerDark = Color(0xFF174023)
 
-// Heldere, goed onderscheidbare Murdoku-kamerkleuren (zoals in de geïllustreerde plattegronden)
+// Heldere, frisse Murdoku-kamerkleuren (zoals in de geïllustreerde voorbeelden)
 val RoomPaletteLight = listOf(
-    Color(0xFFFBE3D3), // Warme perzik-crème
-    Color(0xFFD9EEFC), // Helder pastelblauw
-    Color(0xFFD8F2E2), // Frisse serre-mint
-    Color(0xFFFDECB8), // Zonnig botergeel
-    Color(0xFFEBE2FA), // Zacht lila-lavendel
-    Color(0xFFF8DCE7), // Zacht rozenkwarts
-    Color(0xFFD6F1ED), // Heldere aqua-tegel
-    Color(0xFFF3EAD8)  // Warm linnen-zand
+    Color(0xFFFAD4CA), // Zachte koraal-perzik (Living Room)
+    Color(0xFFC6EAFC), // Helder pastelblauw (Jacuzzi / Serre)
+    Color(0xFFC3EED5), // Frisse mintgroen (Backyard)
+    Color(0xFFFCF0B8), // Zonnig botergeel (Main Bedroom)
+    Color(0xFFE7D7FC), // Zacht lila-lavendel
+    Color(0xFFF9C9DB), // Vrolijk pastelroze (Guest Room)
+    Color(0xFFBBEBE4), // Heldere aqua-tegel
+    Color(0xFFEED5AF)  // Warme honing-zandsteen (Bathroom)
 )
 
+// Ook in de donkere modus blijven de kamers heldere, zacht gedempte pastels zodat de plattegrond nooit modderig oogt
 val RoomPaletteDark = listOf(
-    Color(0xFF594134), // Warm terracotta-walnoot
-    Color(0xFF304B63), // Helder leisteenblauw
-    Color(0xFF2E5340), // Helder salie-emerald
-    Color(0xFF594E2C), // Warm antiek-oker
-    Color(0xFF473A5F), // Nachtlavendel
-    Color(0xFF593746), // Gedempt bordeaux-roos
-    Color(0xFF2A514F), // Diep zeegroen-aqua
-    Color(0xFF4D463B)  // Warm donker linnen
+    Color(0xFFE8BFB5), // Zacht gedempte koraal-perzik
+    Color(0xFFABD4EA), // Helder gedempt pastelblauw
+    Color(0xFFA9DCB9), // Frisse gedempte mint
+    Color(0xFFEBE0A4), // Zacht botergeel
+    Color(0xFFD2C1EA), // Zacht lavendel
+    Color(0xFFE8B7C9), // Pastelroze
+    Color(0xFFA3D8D0), // Zacht aqua
+    Color(0xFFDDC39F)  // Warme honing-zandsteen
 )
 
 // Verdachte badge-kleuren (hoog contrast voor letters/initialen)

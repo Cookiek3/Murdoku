@@ -945,6 +945,116 @@ object MurdokuGenerator {
         return true
     }
 
+    /**
+     * Onafhankelijke backtracking-oplosser die vanaf nul alle geldige oplossingen telt
+     * (zonder puzzle.solutionByPerson te gebruiken) om 100% unieke oplosbaarheid te bewijzen.
+     */
+    fun countValidSolutions(puzzle: PuzzleDefinition, limit: Int = 2): Int {
+        val n = puzzle.gridSize
+        val roomGrid = Array(n) { r -> IntArray(n) { c -> puzzle.roomGrid[r][c] } }
+        val allRoomAdj = computeRoomAdjacency(n, roomGrid)
+        val furnMask = Array(n) { BooleanArray(n) }
+        puzzle.furniture.forEach { furnMask[it.cell.row][it.cell.col] = true }
+
+        val unaryByPerson = Array(n) { mutableListOf<ClueCondition>() }
+        val binaryByPerson = Array(n) { mutableListOf<ClueCondition>() }
+        for (clue in puzzle.clues) {
+            val cond = clue.condition
+            when (cond) {
+                is ClueCondition.DiagonallyAdjacent,
+                is ClueCondition.RelativeRow,
+                is ClueCondition.RelativeCol -> {
+                    val (a, b) = binaryPersons(cond)
+                    binaryByPerson[a].add(cond)
+                    binaryByPerson[b].add(cond)
+                }
+                else -> unaryByPerson[unaryPerson(cond)].add(cond)
+            }
+        }
+
+        // Bepaal alle mogelijke geldige cellen per persoon
+        val domainCells = Array(n) { p ->
+            val valid = mutableListOf<CellCoord>()
+            for (r in 0 until n) {
+                for (c in 0 until n) {
+                    if (furnMask[r][c]) continue
+                    if (unaryByPerson[p].all { evalUnary(it, r, c, n, roomGrid, puzzle.furniture, allRoomAdj) }) {
+                        valid.add(CellCoord(r, c))
+                    }
+                }
+            }
+            valid
+        }
+        if (domainCells.any { it.isEmpty() }) return 0
+
+        val placed = arrayOfNulls<CellCoord>(n)
+        var found = 0
+
+        fun dfs(assignedCount: Int, usedRows: Int, usedCols: Int, usedRooms: Int) {
+            if (found >= limit) return
+            if (assignedCount == n) {
+                val victim = placed[0] ?: return
+                var diagCount = 0
+                for (p in 1 until n) {
+                    val c = placed[p] ?: return
+                    if (abs(c.row - victim.row) == 1 && abs(c.col - victim.col) == 1) {
+                        diagCount++
+                    }
+                }
+                if (diagCount == 1) found++
+                return
+            }
+
+            // MRV: kies persoon met minste overblijvende vrije cellen
+            var bestP = -1
+            var bestOptions: List<CellCoord>? = null
+            var bestCount = Int.MAX_VALUE
+            for (p in 0 until n) {
+                if (placed[p] != null) continue
+                val opts = domainCells[p].filter { cell ->
+                    (usedRows and (1 shl cell.row)) == 0 &&
+                        (usedCols and (1 shl cell.col)) == 0 &&
+                        (usedRooms and (1 shl roomGrid[cell.row][cell.col])) == 0
+                }
+                if (opts.isEmpty()) return
+                if (opts.size < bestCount) {
+                    bestCount = opts.size
+                    bestP = p
+                    bestOptions = opts
+                    if (bestCount == 1) break
+                }
+            }
+
+            val options = bestOptions ?: return
+            for (cell in options) {
+                placed[bestP] = cell
+                var binaryOk = true
+                for (cond in binaryByPerson[bestP]) {
+                    val (a, b) = binaryPersons(cond)
+                    val cA = placed[a]
+                    val cB = placed[b]
+                    if (cA != null && cB != null && !evalBinary(cond, cA.row, cA.col, cB.row, cB.col)) {
+                        binaryOk = false
+                        break
+                    }
+                }
+                if (binaryOk) {
+                    dfs(
+                        assignedCount + 1,
+                        usedRows or (1 shl cell.row),
+                        usedCols or (1 shl cell.col),
+                        usedRooms or (1 shl roomGrid[cell.row][cell.col])
+                    )
+                }
+                placed[bestP] = null
+                if (found >= limit) return
+            }
+        }
+
+        dfs(0, 0, 0, 0)
+        return found
+    }
+
     private fun evalUnary(
         cond: ClueCondition,
         r: Int,

@@ -108,11 +108,11 @@ fun MurdokuBoard(
     val roomPalette = if (darkTheme) RoomPaletteDark else RoomPaletteLight
     val suspectColors = if (darkTheme) SuspectBadgeColorsDark else SuspectBadgeColors
 
-    val wallInk = if (darkTheme) Color(0xFF141210) else Color(0xFF1D1A16)
-    val wallTrim = if (darkTheme) Color(0xFF5B5347) else Color(0xFF3E3830)
-    val thinGridColor = if (darkTheme) Color(0x45E5DEC9) else Color(0x3D1D1A16)
+    val wallInk = Color(0xFF1A1714)
+    val wallTrim = Color(0xFF3F3830)
+    val thinGridColor = Color(0x421D1A16)
     val conflictOverlay = MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
-    val boardCardBg = if (darkTheme) Color(0xFF201D1A) else Color(0xFFFFFCF5)
+    val boardCardBg = if (darkTheme) Color(0xFF221F1B) else Color(0xFFFFFCF6)
 
     // Zoek per kamer de langste aaneengesloten strook op de onderste rij voor de Murdoku kamernaam-pil
     val roomBanners = remember(puzzle.puzzleNumber, puzzle.roomGrid, puzzle.rooms) {
@@ -276,45 +276,17 @@ fun MurdokuBoard(
                                     ) {
                                         val cx = x0 + cellW * 0.5f
                                         val cy = y0 + cellH * 0.5f
-                                        val glowAlpha = if (darkTheme) 0.24f else 0.18f
                                         drawCircle(
                                             brush = androidx.compose.ui.graphics.Brush.radialGradient(
                                                 colors = listOf(
-                                                    Color(0xFFFFD166).copy(alpha = glowAlpha),
+                                                    Color(0xFFFFE082).copy(alpha = 0.22f),
                                                     Color.Transparent
                                                 ),
                                                 center = Offset(cx, cy),
-                                                radius = cellW * 0.85f
+                                                radius = cellW * 0.78f
                                             ),
-                                            radius = cellW * 0.85f,
+                                            radius = cellW * 0.78f,
                                             center = Offset(cx, cy)
-                                        )
-                                    }
-
-                                    // Subtiele directionele muurschaduw voor 3D-diepte zonder modderig effect
-                                    val wallShadeAlpha = if (darkTheme) 0.18f else 0.09f
-                                    val wallShadeColor = Color.Black.copy(alpha = wallShadeAlpha)
-                                    val shadeDepth = cellW * 0.13f
-                                    if (hasTopWall) {
-                                        drawRect(
-                                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                colors = listOf(wallShadeColor, Color.Transparent),
-                                                startY = y0,
-                                                endY = y0 + shadeDepth
-                                            ),
-                                            topLeft = Offset(x0, y0),
-                                            size = Size(cellW, shadeDepth)
-                                        )
-                                    }
-                                    if (hasLeftWall) {
-                                        drawRect(
-                                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                                colors = listOf(wallShadeColor, Color.Transparent),
-                                                startX = x0,
-                                                endX = x0 + shadeDepth
-                                            ),
-                                            topLeft = Offset(x0, y0),
-                                            size = Size(shadeDepth, cellH)
                                         )
                                     }
 
@@ -387,15 +359,13 @@ fun MurdokuBoard(
                                                             modifier = Modifier
                                                                 .size(if (n <= 6) 24.dp else 18.dp)
                                                                 .clip(CircleShape)
-                                                                .background(
-                                                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
-                                                                ),
+                                                                .background(Color(0xB8FFFDF8)),
                                                             contentAlignment = Alignment.Center
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Rounded.Close,
                                                                 contentDescription = "Uitgesloten",
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.90f),
+                                                                tint = Color(0xFF2B2722),
                                                                 modifier = Modifier.size(if (n <= 6) 17.dp else 13.dp)
                                                             )
                                                         }
@@ -453,7 +423,7 @@ fun MurdokuBoard(
                                                         Box(
                                                             modifier = Modifier
                                                                 .background(
-                                                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                                                                    color = Color(0xEBFFFDF8),
                                                                     shape = RoundedCornerShape(6.dp)
                                                                 )
                                                                 .padding(horizontal = 3.dp, vertical = 1.dp)
@@ -472,7 +442,7 @@ fun MurdokuBoard(
                                                                                 fontWeight = FontWeight.Bold,
                                                                                 fontSize = if (n <= 6) 9.sp else 7.5.sp,
                                                                                 lineHeight = 10.sp,
-                                                                                color = suspectColors[p.colorIndex % suspectColors.size]
+                                                                                color = SuspectBadgeColors[p.colorIndex % SuspectBadgeColors.size]
                                                                             )
                                                                         }
                                                                     }
@@ -545,7 +515,7 @@ fun MurdokuBoard(
                             }
 
                             // Heldere Murdoku dubbele raamkozijnen duidelijk zichtbaar bovenop de buitenmuren
-                            val winGlass = if (darkTheme) Color(0xFFAAD8F2) else Color(0xFFFFFFFF)
+                            val winGlass = Color(0xFFFFFFFF)
                             val winFrame = wallInk
                             val winThickness = 5.4.dp.toPx()
                             val seed = puzzle.puzzleNumber
@@ -594,9 +564,9 @@ fun MurdokuBoard(
                                 .fillMaxSize(),
                             content = {
                                 roomBanners.forEach { banner ->
-                                    val pillBg = if (darkTheme) Color(0xFF1F1C18) else Color(0xFFFCF9F2)
-                                    val pillBorder = if (darkTheme) Color(0xFFD0C4B0) else wallInk
-                                    val pillText = if (darkTheme) Color(0xFFF5EFE4) else Color(0xFF1B1814)
+                                    val pillBg = Color(0xFFFCF9F2)
+                                    val pillBorder = wallInk
+                                    val pillText = Color(0xFF1B1814)
                                     Box(
                                         modifier = Modifier
                                             .background(pillBg, RoundedCornerShape(999.dp))
@@ -649,7 +619,7 @@ fun MurdokuBoard(
     }
 }
 
-private fun DrawScope.drawWallWindowCapsule(
+internal fun DrawScope.drawWallWindowCapsule(
     cx: Float,
     cy: Float,
     length: Float,
@@ -692,7 +662,7 @@ private fun DrawScope.drawWallWindowCapsule(
     }
 }
 
-private fun DrawScope.drawCleanMurdokuFloorCell(
+internal fun DrawScope.drawCleanMurdokuFloorCell(
     x0: Float,
     y0: Float,
     cellW: Float,
@@ -708,7 +678,7 @@ private fun DrawScope.drawCleanMurdokuFloorCell(
     hasRightWall: Boolean
 ) {
     val lightShift = Color.White
-    val darkShift = Color.Black
+    val lineInk = Color(0xFF3A3229)
 
     drawRect(
         color = baseColor,
@@ -718,16 +688,16 @@ private fun DrawScope.drawCleanMurdokuFloorCell(
 
     when (style) {
         RoomFloorStyle.PARQUET_WOOD -> {
-            // Lichte, schone houtplanken met subtiele voegen (geen donkere vlekken)
+            // Schone, lichte Murdoku houtplanken zonder donkere schaduwen
             val plankCount = 3
             val plankH = cellH / plankCount
-            val lineColor = lerp(baseColor, darkShift, if (darkTheme) 0.22f else 0.12f)
+            val lineColor = lerp(baseColor, lineInk, if (darkTheme) 0.14f else 0.11f)
             for (i in 0 until plankCount) {
                 val py = y0 + i * plankH
                 val tone = when ((row + col + i) % 3) {
-                    0 -> lerp(baseColor, lightShift, if (darkTheme) 0.08f else 0.22f)
+                    0 -> lerp(baseColor, lightShift, 0.22f)
                     1 -> baseColor
-                    else -> lerp(baseColor, darkShift, if (darkTheme) 0.08f else 0.05f)
+                    else -> lerp(baseColor, Color(0xFFE6BE8A), 0.14f)
                 }
                 drawRect(color = tone, topLeft = Offset(x0, py), size = Size(cellW, plankH))
                 drawLine(lineColor, Offset(x0, py), Offset(x0 + cellW, py), strokeWidth = 0.8f)
@@ -737,27 +707,27 @@ private fun DrawScope.drawCleanMurdokuFloorCell(
         }
 
         RoomFloorStyle.MARBLE_CHECKER -> {
-            // Klassiek Murdoku 2x2 pastel dambord (fris wit/pastel contrast!)
+            // Vrolijk Murdoku 2x2 pastel & botergeel dambord (zoals Guest Room in het voorbeeld!)
             val subW = cellW / 2f
             val subH = cellH / 2f
-            val lightSquare = lerp(baseColor, Color.White, if (darkTheme) 0.16f else 0.62f)
-            val darkSquare = baseColor
+            val creamSquare = if (darkTheme) Color(0xFFF3E49F) else Color(0xFFFFF3B0)
+            val pastelSquare = baseColor
             for (sr in 0..1) {
                 for (sc in 0..1) {
                     val sx = x0 + sc * subW
                     val sy = y0 + sr * subH
-                    val sqColor = if ((sr + sc) % 2 == 0) lightSquare else darkSquare
+                    val sqColor = if ((sr + sc) % 2 == 0) creamSquare else pastelSquare
                     drawRect(color = sqColor, topLeft = Offset(sx, sy), size = Size(subW, subH))
                 }
             }
         }
 
         RoomFloorStyle.STONE_TILE -> {
-            // Lichte natuursteen / baksteenverband tegeltjes zoals in het boek
+            // Strakke lichte tegelvloer in baksteenverband (zoals Bathroom in het voorbeeld)
             val rows = 2
             val tileH = cellH / rows
-            val groutColor = lerp(baseColor, darkShift, if (darkTheme) 0.22f else 0.12f)
-            val highlight = lerp(baseColor, lightShift, if (darkTheme) 0.09f else 0.28f)
+            val groutColor = lerp(baseColor, lineInk, if (darkTheme) 0.16f else 0.13f)
+            val highlight = lerp(baseColor, lightShift, 0.28f)
             for (i in 0 until rows) {
                 val ty = y0 + i * tileH
                 val tint = if ((row + col + i) % 2 == 0) highlight else baseColor
@@ -772,9 +742,9 @@ private fun DrawScope.drawCleanMurdokuFloorCell(
         }
 
         RoomFloorStyle.CONSERVATORY_MOSAIC -> {
-            // Frisse serretegels met subtiele lichte binnentegel (geen donkere vlek)
-            val tileLight = lerp(baseColor, lightShift, if (darkTheme) 0.11f else 0.40f)
-            val lineColor = lerp(baseColor, darkShift, if (darkTheme) 0.20f else 0.10f)
+            // Frisse serre-/tuinmozaïek tegels met helder ruitaccent
+            val tileLight = lerp(baseColor, lightShift, 0.42f)
+            val lineColor = lerp(baseColor, lineInk, if (darkTheme) 0.14f else 0.11f)
             val inset = cellW * 0.18f
             val cx = x0 + cellW / 2f
             val cy = y0 + cellH / 2f
@@ -790,19 +760,19 @@ private fun DrawScope.drawCleanMurdokuFloorCell(
         }
 
         RoomFloorStyle.PLUSH_CARPET -> {
-            // Zacht pastel geweven kamer-kleed met subtiele lichte bies langs muren
-            val weave = lerp(baseColor, lightShift, if (darkTheme) 0.08f else 0.22f)
+            // Schoon pastel kleed met fijne weeflijntjes en subtiele randbies
+            val weave = lerp(baseColor, lightShift, 0.26f)
             val step = cellW / 4f
             for (k in 1..3) {
-                drawLine(weave, Offset(x0 + k * step, y0), Offset(x0 + k * step, y0 + cellH), strokeWidth = 0.65f)
-                drawLine(weave, Offset(x0, y0 + k * step), Offset(x0 + cellW, y0 + k * step), strokeWidth = 0.65f)
+                drawLine(weave, Offset(x0 + k * step, y0), Offset(x0 + k * step, y0 + cellH), strokeWidth = 0.7f)
+                drawLine(weave, Offset(x0, y0 + k * step), Offset(x0 + cellW, y0 + k * step), strokeWidth = 0.7f)
             }
-            val trimColor = lerp(baseColor, darkShift, if (darkTheme) 0.24f else 0.18f)
+            val trimColor = lerp(baseColor, lineInk, if (darkTheme) 0.18f else 0.15f)
             val inset = cellW * 0.12f
-            if (hasTopWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + cellW - inset, y0 + inset), strokeWidth = 1.3f)
-            if (hasBottomWall) drawLine(trimColor, Offset(x0 + inset, y0 + cellH - inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.3f)
-            if (hasLeftWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + inset, y0 + cellH - inset), strokeWidth = 1.3f)
-            if (hasRightWall) drawLine(trimColor, Offset(x0 + cellW - inset, y0 + inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.3f)
+            if (hasTopWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + cellW - inset, y0 + inset), strokeWidth = 1.25f)
+            if (hasBottomWall) drawLine(trimColor, Offset(x0 + inset, y0 + cellH - inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.25f)
+            if (hasLeftWall) drawLine(trimColor, Offset(x0 + inset, y0 + inset), Offset(x0 + inset, y0 + cellH - inset), strokeWidth = 1.25f)
+            if (hasRightWall) drawLine(trimColor, Offset(x0 + cellW - inset, y0 + inset), Offset(x0 + cellW - inset, y0 + cellH - inset), strokeWidth = 1.25f)
         }
     }
 }

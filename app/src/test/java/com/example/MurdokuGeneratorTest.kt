@@ -19,9 +19,9 @@ import kotlin.math.abs
 class MurdokuGeneratorTest {
 
     @Test
-    fun `generate all 2500 puzzles across beginner to expert with valid unique solutions`() {
+    fun `generate all 10000 puzzles across beginner to expert with valid unique solutions`() {
         val startMs = System.currentTimeMillis()
-        for (num in 1..2500) {
+        for (num in 1..10000) {
             val diff = DutchMysteryContent.difficultyForPuzzleNumber(num)
             val puzzle = MurdokuGenerator.generatePuzzle(num, diff)
 
@@ -58,36 +58,40 @@ class MurdokuGeneratorTest {
                 val assignedToSomeone = (0 until n).any { pIdx -> clue.involvesPerson(pIdx) }
                 assertTrue("Aanwijzing zonder gekoppeld personage in #$num: ${clue.textNl}", assignedToSomeone)
             }
+
+            // Bewijs onafhankelijk dat er EXACT 1 unieke geldige oplossing bestaat
+            val solCount = MurdokuGenerator.countValidSolutions(puzzle, limit = 2)
+            assertEquals("Puzzel #$num heeft $solCount oplossingen i.p.v. 1 unieke oplossing", 1, solCount)
         }
         val elapsedMs = System.currentTimeMillis() - startMs
-        println("2500 Murdoku-puzzels gegenereerd en geverifieerd in ${elapsedMs}ms")
+        println("10000 Murdoku-puzzels gegenereerd en onafhankelijk 100% uniek oplosbaar geverifieerd in ${elapsedMs}ms")
     }
 
     @Test
-    fun `all four difficulty levels have 625 puzzles each across 2500 levels`() {
+    fun `all four difficulty levels have 2500 puzzles each across 10000 levels`() {
         assertEquals(Difficulty.BEGINNER, DutchMysteryContent.difficultyForPuzzleNumber(1))
-        assertEquals(Difficulty.BEGINNER, DutchMysteryContent.difficultyForPuzzleNumber(625))
-        assertEquals(Difficulty.GEVORDERD, DutchMysteryContent.difficultyForPuzzleNumber(626))
-        assertEquals(Difficulty.GEVORDERD, DutchMysteryContent.difficultyForPuzzleNumber(1250))
-        assertEquals(Difficulty.UITDAGEND, DutchMysteryContent.difficultyForPuzzleNumber(1251))
-        assertEquals(Difficulty.UITDAGEND, DutchMysteryContent.difficultyForPuzzleNumber(1875))
-        assertEquals(Difficulty.EXPERT, DutchMysteryContent.difficultyForPuzzleNumber(1876))
-        assertEquals(Difficulty.EXPERT, DutchMysteryContent.difficultyForPuzzleNumber(2500))
+        assertEquals(Difficulty.BEGINNER, DutchMysteryContent.difficultyForPuzzleNumber(2500))
+        assertEquals(Difficulty.GEVORDERD, DutchMysteryContent.difficultyForPuzzleNumber(2501))
+        assertEquals(Difficulty.GEVORDERD, DutchMysteryContent.difficultyForPuzzleNumber(5000))
+        assertEquals(Difficulty.UITDAGEND, DutchMysteryContent.difficultyForPuzzleNumber(5001))
+        assertEquals(Difficulty.UITDAGEND, DutchMysteryContent.difficultyForPuzzleNumber(7500))
+        assertEquals(Difficulty.EXPERT, DutchMysteryContent.difficultyForPuzzleNumber(7501))
+        assertEquals(Difficulty.EXPERT, DutchMysteryContent.difficultyForPuzzleNumber(10000))
     }
 
     @Test
-    fun `daily puzzle selector maps 2500 consecutive days to all 2500 unique puzzles deterministically`() {
+    fun `daily puzzle selector maps 10000 consecutive days to all 10000 unique puzzles deterministically`() {
         val baseCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             set(2026, Calendar.JANUARY, 1, 12, 0, 0)
         }
         val firstInfo = DailyPuzzleSelector.getTodayInfo(baseCal)
         val seen = HashSet<Int>()
-        for (offset in 0L until 2500L) {
+        for (offset in 0L until 10000L) {
             val num = DailyPuzzleSelector.puzzleNumberForDay(firstInfo.epochDay + offset)
-            assertTrue("Ongeldig puzzelnummer $num", num in 1..2500)
+            assertTrue("Ongeldig puzzelnummer $num", num in 1..10000)
             seen.add(num)
         }
-        assertEquals(2500, seen.size)
+        assertEquals(10000, seen.size)
         // Determinisme voor dezelfde datum
         assertEquals(firstInfo.puzzleNumber, DailyPuzzleSelector.getTodayInfo(baseCal).puzzleNumber)
     }

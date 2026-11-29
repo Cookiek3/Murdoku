@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,11 +43,11 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -69,11 +70,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.engine.DutchMysteryContent
@@ -83,10 +87,14 @@ import com.example.model.PersonGender
 import com.example.ui.components.FurnitureGraphic
 import com.example.ui.components.PersonPortraitAvatar
 import com.example.ui.components.PolaroidPortraitToken
+import com.example.ui.components.RoomFloorStyle
+import com.example.ui.components.drawCleanMurdokuFloorCell
+import com.example.ui.components.drawWallWindowCapsule
 import com.example.ui.theme.RoomPaletteDark
 import com.example.ui.theme.RoomPaletteLight
 import com.example.ui.theme.SuspectBadgeColors
 import com.example.ui.theme.SuspectBadgeColorsDark
+import kotlin.math.roundToInt
 
 private data class TutorialPerson(
     val index: Int,
@@ -95,53 +103,66 @@ private data class TutorialPerson(
     val gender: PersonGender,
     val avatarId: Int,
     val colorIndex: Int,
+    val clueTextNl: String,
+    val targetCoord: Pair<Int, Int>,
     val isVictim: Boolean = false
 )
 
 private data class TutorialFurniture(
     val row: Int,
     val col: Int,
-    val type: FurnitureType,
-    val clueTitle: String,
-    val clueBody: String
+    val type: FurnitureType
 )
 
 private val tutorialPersons = listOf(
-    TutorialPerson(0, "Bas", "Slachtoffer", PersonGender.MAN, 4, 0, isVictim = true),
-    TutorialPerson(1, "Eva", "Gastvrouw", PersonGender.VROUW, 1, 1),
-    TutorialPerson(2, "Daan", "Tuinman", PersonGender.MAN, 2, 2),
-    TutorialPerson(3, "Lotte", "Archivaris", PersonGender.VROUW, 3, 4)
+    TutorialPerson(
+        index = 0,
+        name = "Bas",
+        role = "Slachtoffer",
+        gender = PersonGender.MAN,
+        avatarId = 4,
+        colorIndex = 0,
+        clueTextNl = "Het slachtoffer Bas werd aangetroffen in de Bibliotheek.",
+        targetCoord = 1 to 1,
+        isVictim = true
+    ),
+    TutorialPerson(
+        index = 1,
+        name = "Eva",
+        role = "Gastvrouw",
+        gender = PersonGender.VROUW,
+        avatarId = 1,
+        colorIndex = 1,
+        clueTextNl = "Eva stond direct rechts naast de Open Haard.",
+        targetCoord = 0 to 3
+    ),
+    TutorialPerson(
+        index = 2,
+        name = "Daan",
+        role = "Tuinman",
+        gender = PersonGender.MAN,
+        avatarId = 2,
+        colorIndex = 2,
+        clueTextNl = "Daan stond direct onder de Kamerplant.",
+        targetCoord = 3 to 2
+    ),
+    TutorialPerson(
+        index = 3,
+        name = "Lotte",
+        role = "Archivaris",
+        gender = PersonGender.VROUW,
+        avatarId = 3,
+        colorIndex = 4,
+        clueTextNl = "Lotte stond direct boven de Boekenkast.",
+        targetCoord = 2 to 0
+    )
 )
 
 private val tutorialFurniture = listOf(
-    TutorialFurniture(
-        row = 0,
-        col = 0,
-        type = FurnitureType.BUREAU,
-        clueTitle = "Bureau (A1) onderzocht",
-        clueBody = "Op een meubelstuk kan niemand staan, maar er ligt een notitie: 'Slachtoffer Bas is in mijn kamer, de Bibliotheek!'"
-    ),
-    TutorialFurniture(
-        row = 0,
-        col = 2,
-        type = FurnitureType.OPEN_HAARD,
-        clueTitle = "Open Haard (C1) onderzocht",
-        clueBody = "Bij de warme gloed vind je een spoor: 'Eva stond direct rechts naast de Open Haard, dus op D1!'"
-    ),
-    TutorialFurniture(
-        row = 2,
-        col = 2,
-        type = FurnitureType.PLANT,
-        clueTitle = "Kamerplant (C3) onderzocht",
-        clueBody = "Tussen de bladeren zit een briefje: 'Tuinman Daan stond direct onder mij op C4.'"
-    ),
-    TutorialFurniture(
-        row = 3,
-        col = 0,
-        type = FurnitureType.BOEKENKAST,
-        clueTitle = "Boekenkast (A4) onderzocht",
-        clueBody = "Een boek steekt uit met de boodschap: 'Lotte stond direct boven de Boekenkast (op A3).'"
-    )
+    TutorialFurniture(row = 0, col = 0, type = FurnitureType.BUREAU),
+    TutorialFurniture(row = 0, col = 2, type = FurnitureType.OPEN_HAARD),
+    TutorialFurniture(row = 2, col = 2, type = FurnitureType.PLANT),
+    TutorialFurniture(row = 3, col = 0, type = FurnitureType.BOEKENKAST)
 )
 
 // 4x4 Oefen-plattegrond: 4 duidelijke kamers (2x2 per kamer)
@@ -153,6 +174,13 @@ private val tutorialRoomGrid = listOf(
 )
 
 private val tutorialRoomNames = listOf("BIBLIOTHEEK", "SALON", "ARCHIEF", "SERRE")
+private val tutorialFloorStyles = listOf(
+    RoomFloorStyle.PARQUET_WOOD,
+    RoomFloorStyle.STONE_TILE,
+    RoomFloorStyle.CONSERVATORY_MOSAIC,
+    RoomFloorStyle.MARBLE_CHECKER
+)
+private val tutorialPaletteIndices = listOf(0, 3, 2, 5) // Perzik, Botergeel, Mint, Pastelroze
 
 @Composable
 fun InteractiveTutorialScreen(
@@ -164,11 +192,12 @@ fun InteractiveTutorialScreen(
     modifier: Modifier = Modifier
 ) {
     var stepIndex by remember { mutableIntStateOf(0) }
-    var inspectedFurniture by remember { mutableStateOf(emptySet<Pair<Int, Int>>()) }
-    var latestDiscovery by remember { mutableStateOf<TutorialFurniture?>(null) }
+    var inspectedPersonIndex by remember { mutableStateOf<Int?>(null) }
+    var viewedPersonIndices by remember { mutableStateOf(emptySet<Int>()) }
     var placedMap by remember { mutableStateOf(emptyMap<Pair<Int, Int>, Int>()) }
     var crossedCells by remember { mutableStateOf(emptySet<Pair<Int, Int>>()) }
-    var wrongTapMessage by remember { mutableStateOf<String?>(null) }
+    var infoMessage by remember { mutableStateOf<String?>(null) }
+    var infoIsError by remember { mutableStateOf(false) }
     var selectedKiller by remember { mutableIntStateOf(-1) }
     var isSolved by remember { mutableStateOf(false) }
 
@@ -182,8 +211,8 @@ fun InteractiveTutorialScreen(
 
     val infiniteTransition = rememberInfiniteTransition(label = "tutorial_pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.40f,
-        targetValue = 0.95f,
+        initialValue = 0.42f,
+        targetValue = 0.96f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 850),
             repeatMode = RepeatMode.Reverse
@@ -193,7 +222,7 @@ fun InteractiveTutorialScreen(
 
     BackHandler(enabled = stepIndex > 0 && !isSolved) {
         stepIndex = (stepIndex - 1).coerceAtLeast(0)
-        wrongTapMessage = null
+        infoMessage = null
     }
 
     fun markRowColRoomCrosses(placedRow: Int, placedCol: Int) {
@@ -211,30 +240,34 @@ fun InteractiveTutorialScreen(
         crossedCells = crossedCells + extra
     }
 
-    // Bepaal welke vakjes op de 4x4 oefenkaart in de huidige stap oplichten
-    val highlightedTargets: Set<Pair<Int, Int>> = when (stepIndex) {
-        0 -> setOf(0 to 0, 0 to 2) - inspectedFurniture
-        1 -> if ((0 to 3) !in placedMap) setOf(0 to 3) else emptySet()
-        2 -> when {
-            (2 to 2) !in inspectedFurniture -> setOf(2 to 2)
-            (3 to 2) !in placedMap -> setOf(3 to 2)
-            (1 to 1) !in placedMap -> setOf(1 to 1)
-            else -> emptySet()
-        }
-        3 -> when {
-            (3 to 0) !in inspectedFurniture && (2 to 0) !in placedMap -> setOf(3 to 0, 2 to 0)
-            (2 to 0) !in placedMap -> setOf(2 to 0)
-            else -> emptySet()
-        }
-        else -> emptySet()
+    // Welk personage hoort in de huidige stap aan bod (Eva=1, Daan=2, Lotte=3, Bas=0)
+    val activeTutorialPersonIdx: Int? = when (stepIndex) {
+        0 -> 1 // Eva
+        1 -> 2 // Daan
+        2 -> 3 // Lotte
+        3 -> 0 // Bas
+        else -> null
+    }
+
+    // Alleen het doelvak oplichtend als de speler eerst op het profiel onder de kaart heeft gedrukt
+    val highlightedTarget: Pair<Int, Int>? = when (stepIndex) {
+        0 -> if (1 in viewedPersonIndices && (0 to 3) !in placedMap) 0 to 3 else null
+        1 -> if (2 in viewedPersonIndices && (3 to 2) !in placedMap) 3 to 2 else null
+        2 -> if (3 in viewedPersonIndices && (2 to 0) !in placedMap) 2 to 0 else null
+        3 -> if (0 in viewedPersonIndices && (1 to 1) !in placedMap) 1 to 1 else null
+        else -> null
     }
 
     val isCurrentStepComplete = when (stepIndex) {
-        0 -> (0 to 0) in inspectedFurniture && (0 to 2) in inspectedFurniture
-        1 -> (0 to 3) in placedMap
-        2 -> (3 to 2) in placedMap && (1 to 1) in placedMap
-        3 -> (2 to 0) in placedMap
+        0 -> (0 to 3) in placedMap
+        1 -> (3 to 2) in placedMap
+        2 -> (2 to 0) in placedMap
+        3 -> (1 to 1) in placedMap
         else -> isSolved
+    }
+
+    val inspectedPerson = inspectedPersonIndex?.let { idx ->
+        tutorialPersons.firstOrNull { it.index == idx }
     }
 
     Surface(
@@ -252,7 +285,7 @@ fun InteractiveTutorialScreen(
         ) {
             Column(
                 modifier = Modifier.widthIn(max = 560.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Bovenbalk: titel + voortgang + overslaan
                 Row(
@@ -309,32 +342,47 @@ fun InteractiveTutorialScreen(
                 ) {
                     AnimatedContent(targetState = stepIndex, label = "tutorial_step_card") { step ->
                         val (title, body) = when (step) {
-                            0 -> "1. Onderzoek de 3D-kamerobjecten" to
-                                "Tik op het oplichtende Bureau (A1) en de Open Haard (C1) op de kaart. 3D-meubels zijn zelf bezet, maar verbergen aanwijzingen!"
-                            1 -> "2. Plaats Eva & sluit vakjes uit" to
-                                if ((0 to 3) !in placedMap) {
-                                    "Volgens de Open Haard staat Eva direct rechts ervan. Tik op D1 om Eva te plaatsen!"
-                                } else {
-                                    "Top! Eén persoon per rij, kolom en kamer: daarom worden B1, D2–D4 en C2 automatisch uitgesloten (×)."
-                                }
-                            2 -> "3. Zoek de Plant & plaats Daan en Bas" to
+                            0 -> "1. Lees Eva's aanwijzing onder de kaart" to
                                 when {
-                                    (2 to 2) !in inspectedFurniture -> "Tik eerst op de 3D-Kamerplant (C3) om een nieuwe aanwijzing te vinden."
-                                    (3 to 2) !in placedMap -> "Tik op C4 direct onder de Kamerplant om tuinman Daan te plaatsen!"
-                                    (1 to 1) !in placedMap -> "In de Bibliotheek blijft nu alleen B2 vrij voor slachtoffer Bas (†). Tik op B2!"
-                                    else -> "Uitstekend! Zowel Daan (C4) als slachtoffer Bas (B2) staan op hun juiste plek."
+                                    (0 to 3) in placedMap ->
+                                        "Top! Eén persoon per rij, kolom en kamer: daarom worden B1, C2 en D2–D4 automatisch uitgesloten (×)."
+                                    1 !in viewedPersonIndices ->
+                                        "Tik hieronder op het profiel van Eva om haar aanwijzing te lezen. De meubels op de kaart zijn vaste oriëntatiepunten."
+                                    else ->
+                                        "Eva stond direct rechts naast de Open Haard (C1). Tik op D1 om haar te plaatsen!"
                                 }
-                            3 -> "4. Onderzoek de Boekenkast & plaats Lotte" to
-                                if ((2 to 0) !in placedMap) {
-                                    "Tik op de Boekenkast (A4) voor het laatste spoor, en tik daarna op A3 erboven om Lotte te plaatsen."
-                                } else {
-                                    "Alle vier de personen staan nu op de kaart! Kijk naar de rode diagonale lijn bij B2."
+                            1 -> "2. Plaats tuinman Daan" to
+                                when {
+                                    (3 to 2) in placedMap ->
+                                        "Uitstekend! Daan staat op C4 en sluit kolom C, rij 4 en de Serre direct uit."
+                                    2 !in viewedPersonIndices ->
+                                        "Tik op het profiel van Daan onder de kaart om te zien waar hij stond."
+                                    else ->
+                                        "Daan stond direct onder de Kamerplant (C3). Tik op C4 om Daan te plaatsen!"
+                                }
+                            2 -> "3. Plaats archivaris Lotte" to
+                                when {
+                                    (2 to 0) in placedMap ->
+                                        "Mooi! Lotte staat op A3 in het Archief en sluit kolom A verder uit."
+                                    3 !in viewedPersonIndices ->
+                                        "Tik op het profiel van Lotte onder de kaart voor haar aanwijzing."
+                                    else ->
+                                        "Lotte stond direct boven de Boekenkast (A4). Tik op A3 om Lotte te plaatsen!"
+                                }
+                            3 -> "4. Vind de plek van slachtoffer Bas (†)" to
+                                when {
+                                    (1 to 1) in placedMap ->
+                                        "Alle 4 de personen staan nu goed! Bekijk de rode stippellijn tussen Bas (B2) en Lotte (A3)."
+                                    0 !in viewedPersonIndices ->
+                                        "Tik op het profiel van Bas (†) onder de kaart om te lezen in welke kamer hij lag."
+                                    else ->
+                                        "Bas ligt in de Bibliotheek. A1 heeft het Bureau, B1 is rij 1 (Eva) en A2 is kolom A (Lotte) — dus alleen B2 is over!"
                                 }
                             else -> "5. Ontmasker de moordenaar!" to
                                 if (!isSolved) {
-                                    "De moordenaar is altijd de enige verdachte die diagonaal naast het slachtoffer (Bas op B2) staat. Wie is het?"
+                                    "De moordenaar is altijd de enige verdachte die diagonaal naast het slachtoffer (Bas op B2) staat. Wie wijs je aan?"
                                 } else {
-                                    "Meesterlijk opgelost, $detectiveName! Je beheerst nu alle kneepjes van Murdoku en het onderzoeken van 3D-objecten."
+                                    "Meesterlijk opgelost, $detectiveName! Je weet nu hoe aanwijzingen bij de profielen en meubels op de kaart samenwerken."
                                 }
                         }
 
@@ -347,7 +395,7 @@ fun InteractiveTutorialScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (step == 0 || step == 2) Icons.Rounded.Search else Icons.Rounded.TouchApp,
+                                    imageVector = Icons.Rounded.TouchApp,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(18.dp)
@@ -368,68 +416,37 @@ fun InteractiveTutorialScreen(
                     }
                 }
 
-                // Gevonden 3D-object aanwijzing of melding
+                // Eventuele melding bij tik op meubel of verkeerd vakje
                 AnimatedVisibility(
-                    visible = latestDiscovery != null || wrongTapMessage != null,
+                    visible = infoMessage != null,
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    val discovery = latestDiscovery
-                    val err = wrongTapMessage
-                    if (err != null) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = err,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-                    } else if (discovery != null) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                                .testTag("tutorial_clue_discovery")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                FurnitureGraphic(
-                                    type = discovery.type,
-                                    size = 34.dp,
-                                    darkTheme = darkTheme
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = discovery.clueTitle,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = discovery.clueBody,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
-                            }
-                        }
+                    val msg = infoMessage ?: ""
+                    Surface(
+                        color = if (infoIsError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (infoIsError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(12.dp)
+                        )
                     }
                 }
 
-                // Interactieve 4x4 oefenplattegrond met 3D meubels en diagonaal-visualisatie
+                // 4x4 Oefenplattegrond in exact dezelfde frisse Murdoku-stijl als het echte spel
+                val boardCardBg = if (darkTheme) Color(0xFF221F1B) else Color(0xFFFFFCF6)
+                val wallInk = Color(0xFF1A1714)
+                val wallTrim = Color(0xFF3F3830)
+                val thinGridColor = Color(0x421D1A16)
+
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = boardCardBg,
+                    tonalElevation = 2.dp,
                     shadowElevation = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -438,10 +455,12 @@ fun InteractiveTutorialScreen(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp)
+                            .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
                     ) {
                         val coordStrip = 18.dp
-                        val boardSize = (maxWidth - coordStrip).coerceAtMost(320.dp)
+                        val wallInset = 5.dp
+                        val outerSize = (maxWidth - coordStrip).coerceAtMost(336.dp)
+                        val innerGridSize = outerSize - (wallInset * 2)
 
                         Column(
                             modifier = Modifier.align(Alignment.Center),
@@ -449,8 +468,8 @@ fun InteractiveTutorialScreen(
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .padding(start = coordStrip)
-                                    .width(boardSize)
+                                    .padding(start = coordStrip + wallInset, end = wallInset)
+                                    .width(innerGridSize)
                             ) {
                                 for (c in 0 until 4) {
                                     Text(
@@ -464,13 +483,14 @@ fun InteractiveTutorialScreen(
                                 }
                             }
 
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(2.dp))
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(
                                     modifier = Modifier
                                         .width(coordStrip)
-                                        .height(boardSize),
+                                        .padding(vertical = wallInset)
+                                        .height(innerGridSize),
                                     verticalArrangement = Arrangement.SpaceEvenly,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
@@ -486,35 +506,43 @@ fun InteractiveTutorialScreen(
                                     }
                                 }
 
-                                Box(modifier = Modifier.size(boardSize)) {
-                                    // Kamers & diagonale aanwijzingslijn
-                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.size(outerSize)) {
+                                    // 1) Kamervloeren
+                                    Canvas(
+                                        modifier = Modifier
+                                            .padding(wallInset)
+                                            .fillMaxSize()
+                                    ) {
                                         val cell = size.width / 4f
                                         for (r in 0 until 4) {
                                             for (c in 0 until 4) {
                                                 val rm = tutorialRoomGrid[r][c]
-                                                drawRect(
-                                                    color = roomPalette[rm % roomPalette.size],
-                                                    topLeft = Offset(c * cell, r * cell),
-                                                    size = Size(cell, cell)
+                                                val baseBg = roomPalette[tutorialPaletteIndices[rm] % roomPalette.size]
+                                                val hasTop = r == 0 || tutorialRoomGrid[r - 1][c] != rm
+                                                val hasBottom = r == 3 || tutorialRoomGrid[r + 1][c] != rm
+                                                val hasLeft = c == 0 || tutorialRoomGrid[r][c - 1] != rm
+                                                val hasRight = c == 3 || tutorialRoomGrid[r][c + 1] != rm
+
+                                                drawCleanMurdokuFloorCell(
+                                                    x0 = c * cell,
+                                                    y0 = r * cell,
+                                                    cellW = cell,
+                                                    cellH = cell,
+                                                    row = r,
+                                                    col = c,
+                                                    baseColor = baseBg,
+                                                    style = tutorialFloorStyles[rm],
+                                                    darkTheme = darkTheme,
+                                                    hasTopWall = hasTop,
+                                                    hasBottomWall = hasBottom,
+                                                    hasLeftWall = hasLeft,
+                                                    hasRightWall = hasRight
                                                 )
                                             }
                                         }
-                                        // Rasterlijnen
-                                        val gridColor = if (darkTheme) Color(0x45E5DEC9) else Color(0x3D1D1A16)
-                                        for (i in 1..3) {
-                                            drawLine(gridColor, Offset(i * cell, 0f), Offset(i * cell, size.height), 1.dp.toPx())
-                                            drawLine(gridColor, Offset(0f, i * cell), Offset(size.width, i * cell), 1.dp.toPx())
-                                        }
-                                        // Dikke kamermuren
-                                        val wallColor = if (darkTheme) Color(0xFF141210) else Color(0xFF1D1A16)
-                                        val wallStroke = 3.2.dp.toPx()
-                                        drawRect(wallColor, style = Stroke(wallStroke))
-                                        drawLine(wallColor, Offset(cell * 2, 0f), Offset(cell * 2, size.height), wallStroke)
-                                        drawLine(wallColor, Offset(0f, cell * 2), Offset(size.width, cell * 2), wallStroke)
 
-                                        // Oplichtende doelvakken
-                                        highlightedTargets.forEach { (tr, tc) ->
+                                        // Oplichtend doelvakje nadat speler de profiel-aanwijzing heeft geopend
+                                        highlightedTarget?.let { (tr, tc) ->
                                             drawRect(
                                                 color = Color(0xFFF2B649).copy(alpha = pulseAlpha * 0.34f),
                                                 topLeft = Offset(tc * cell + 3f, tr * cell + 3f),
@@ -524,11 +552,11 @@ fun InteractiveTutorialScreen(
                                                 color = Color(0xFFF2B649).copy(alpha = pulseAlpha),
                                                 topLeft = Offset(tc * cell + 3f, tr * cell + 3f),
                                                 size = Size(cell - 6f, cell - 6f),
-                                                style = Stroke(width = 2.8.dp.toPx())
+                                                style = Stroke(width = 3.dp.toPx())
                                             )
                                         }
 
-                                        // Diagonale verbindingslijn tussen Lotte (2,0) en Bas (1,1) in stap 4/5
+                                        // Diagonale verbindingslijn tussen Lotte (2,0) en Bas (1,1)
                                         if (stepIndex >= 3 && (2 to 0) in placedMap && (1 to 1) in placedMap) {
                                             drawLine(
                                                 color = Color(0xFFD63232),
@@ -541,8 +569,12 @@ fun InteractiveTutorialScreen(
                                         }
                                     }
 
-                                    // Interactieve cellen
-                                    Column(modifier = Modifier.fillMaxSize()) {
+                                    // 2) Meubel-landmarks, Polaroids & kruisjes
+                                    Column(
+                                        modifier = Modifier
+                                            .padding(wallInset)
+                                            .fillMaxSize()
+                                    ) {
                                         for (r in 0 until 4) {
                                             Row(
                                                 modifier = Modifier
@@ -553,13 +585,6 @@ fun InteractiveTutorialScreen(
                                                     val furn = tutorialFurniture.firstOrNull { it.row == r && it.col == c }
                                                     val placedIdx = placedMap[r to c]
                                                     val isCrossed = (r to c) in crossedCells
-                                                    val roomLabel = when {
-                                                        r == 1 && c == 0 -> tutorialRoomNames[0]
-                                                        r == 1 && c == 2 -> tutorialRoomNames[1]
-                                                        r == 3 && c == 1 -> tutorialRoomNames[2]
-                                                        r == 3 && c == 3 -> tutorialRoomNames[3]
-                                                        else -> null
-                                                    }
                                                     val coordLabel = CellCoord(r, c).toCoordLabel()
 
                                                     Box(
@@ -575,61 +600,29 @@ fun InteractiveTutorialScreen(
                                                                 }
                                                             }
                                                             .clickable {
-                                                                wrongTapMessage = null
+                                                                infoMessage = null
                                                                 if (furn != null) {
                                                                     onPlayTick()
-                                                                    inspectedFurniture = inspectedFurniture + (r to c)
-                                                                    latestDiscovery = furn
+                                                                    infoIsError = false
+                                                                    infoMessage = "Op ${furn.type.articleAndNameNl} ($coordLabel) kan niemand staan. Lees de aanwijzing door op het profiel onder de plattegrond te tikken."
                                                                     return@clickable
                                                                 }
 
-                                                                when (stepIndex) {
-                                                                    0 -> {
-                                                                        wrongTapMessage = "Tik in deze stap op de twee oplichtende 3D-meubels (A1 en C1) om aanwijzingen te vinden."
-                                                                    }
-                                                                    1 -> {
-                                                                        if (r == 0 && c == 3) {
-                                                                            onPlayTick()
-                                                                            placedMap = placedMap + ((0 to 3) to 1)
-                                                                            markRowColRoomCrosses(0, 3)
-                                                                        } else {
-                                                                            wrongTapMessage = "Kijk naar de aanwijzing van de Open Haard (C1): Eva hoort direct rechts op D1."
-                                                                        }
-                                                                    }
-                                                                    2 -> {
-                                                                        when {
-                                                                            (2 to 2) !in inspectedFurniture -> {
-                                                                                wrongTapMessage = "Onderzoek eerst de oplichtende 3D-Kamerplant (C3)!"
-                                                                            }
-                                                                            (3 to 2) !in placedMap -> {
-                                                                                if (r == 3 && c == 2) {
-                                                                                    onPlayTick()
-                                                                                    placedMap = placedMap + ((3 to 2) to 2)
-                                                                                    markRowColRoomCrosses(3, 2)
-                                                                                } else {
-                                                                                    wrongTapMessage = "Daan staat direct onder de Kamerplant (C3), op vakje C4."
-                                                                                }
-                                                                            }
-                                                                            (1 to 1) !in placedMap -> {
-                                                                                if (r == 1 && c == 1) {
-                                                                                    onPlayTick()
-                                                                                    placedMap = placedMap + ((1 to 1) to 0)
-                                                                                    markRowColRoomCrosses(1, 1)
-                                                                                } else {
-                                                                                    wrongTapMessage = "In de Bibliotheek is alleen B2 nog over voor slachtoffer Bas."
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                    3 -> {
-                                                                        if (r == 2 && c == 0 && (2 to 0) !in placedMap) {
-                                                                            onPlayTick()
-                                                                            placedMap = placedMap + ((2 to 0) to 3)
-                                                                            markRowColRoomCrosses(2, 0)
-                                                                        } else if ((2 to 0) !in placedMap) {
-                                                                            wrongTapMessage = "Tik op A3 direct boven de Boekenkast (A4) om Lotte te plaatsen."
-                                                                        }
-                                                                    }
+                                                                val expectedPerson = activeTutorialPersonIdx ?: return@clickable
+                                                                val personObj = tutorialPersons.first { it.index == expectedPerson }
+                                                                if (expectedPerson !in viewedPersonIndices) {
+                                                                    infoIsError = true
+                                                                    infoMessage = "Tik eerst op het profiel van ${personObj.name} onder de plattegrond om de aanwijzing te lezen."
+                                                                    return@clickable
+                                                                }
+                                                                val (tr, tc) = personObj.targetCoord
+                                                                if (r == tr && c == tc && (tr to tc) !in placedMap) {
+                                                                    onPlayTick()
+                                                                    placedMap = placedMap + ((tr to tc) to expectedPerson)
+                                                                    markRowColRoomCrosses(tr, tc)
+                                                                } else if ((tr to tc) !in placedMap) {
+                                                                    infoIsError = true
+                                                                    infoMessage = "${personObj.clueTextNl} Daarom hoort ${personObj.name} op ${CellCoord(tr, tc).toCoordLabel()}."
                                                                 }
                                                             },
                                                         contentAlignment = Alignment.Center
@@ -637,22 +630,11 @@ fun InteractiveTutorialScreen(
                                                         if (furn != null) {
                                                             FurnitureGraphic(
                                                                 type = furn.type,
-                                                                size = 44.dp,
+                                                                size = 50.dp,
                                                                 darkTheme = darkTheme
                                                             )
-                                                            if ((r to c) in inspectedFurniture) {
-                                                                Icon(
-                                                                    imageVector = Icons.Rounded.CheckCircle,
-                                                                    contentDescription = "Onderzocht",
-                                                                    tint = MaterialTheme.colorScheme.tertiary,
-                                                                    modifier = Modifier
-                                                                        .align(Alignment.TopEnd)
-                                                                        .padding(3.dp)
-                                                                        .size(14.dp)
-                                                                )
-                                                            }
                                                         } else if (placedIdx != null) {
-                                                            val p = tutorialPersons[placedIdx]
+                                                            val p = tutorialPersons.first { it.index == placedIdx }
                                                             PolaroidPortraitToken(
                                                                 name = p.name,
                                                                 avatarId = p.avatarId,
@@ -669,40 +651,14 @@ fun InteractiveTutorialScreen(
                                                                 modifier = Modifier
                                                                     .size(22.dp)
                                                                     .clip(CircleShape)
-                                                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)),
+                                                                    .background(Color(0xB8FFFDF8)),
                                                                 contentAlignment = Alignment.Center
                                                             ) {
                                                                 Icon(
                                                                     imageVector = Icons.Rounded.Close,
                                                                     contentDescription = "Uitgesloten",
-                                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    tint = Color(0xFF2B2722),
                                                                     modifier = Modifier.size(15.dp)
-                                                                )
-                                                            }
-                                                        }
-
-                                                        if (roomLabel != null) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .align(Alignment.BottomCenter)
-                                                                    .padding(bottom = 2.dp)
-                                                                    .background(
-                                                                        color = if (darkTheme) Color(0xFF1F1C18) else Color(0xFFFCF9F2),
-                                                                        shape = RoundedCornerShape(999.dp)
-                                                                    )
-                                                                    .border(
-                                                                        1.dp,
-                                                                        if (darkTheme) Color(0xFFD0C4B0) else Color(0xFF1D1A16),
-                                                                        RoundedCornerShape(999.dp)
-                                                                    )
-                                                                    .padding(horizontal = 4.dp, vertical = 0.5.dp)
-                                                            ) {
-                                                                Text(
-                                                                    text = roomLabel,
-                                                                    fontSize = 6.2.sp,
-                                                                    lineHeight = 7.5.sp,
-                                                                    fontWeight = FontWeight.ExtraBold,
-                                                                    color = if (darkTheme) Color(0xFFF5EFE4) else Color(0xFF1B1814)
                                                                 )
                                                             }
                                                         }
@@ -711,8 +667,251 @@ fun InteractiveTutorialScreen(
                                             }
                                         }
                                     }
+
+                                    // 3) Voorgrondlaag: rasterlijnen, muren & buitenramen
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val pad = wallInset.toPx()
+                                        val gridW = size.width - pad * 2f
+                                        val cell = gridW / 4f
+                                        val thinPx = 0.9.dp.toPx()
+                                        val wallPx = 3.5.dp.toPx()
+                                        val trimPx = 0.9.dp.toPx()
+
+                                        for (i in 1..3) {
+                                            drawLine(thinGridColor, Offset(pad + i * cell, pad), Offset(pad + i * cell, pad + gridW), thinPx)
+                                            drawLine(thinGridColor, Offset(pad, pad + i * cell), Offset(pad + gridW, pad + i * cell), thinPx)
+                                        }
+
+                                        // Muren
+                                        drawRect(wallInk, topLeft = Offset(pad, pad), size = Size(gridW, gridW), style = Stroke(wallPx))
+                                        drawLine(wallInk, Offset(pad + cell * 2, pad), Offset(pad + cell * 2, pad + gridW), wallPx)
+                                        drawLine(wallInk, Offset(pad, pad + cell * 2), Offset(pad + gridW, pad + cell * 2), wallPx)
+                                        drawLine(wallTrim, Offset(pad + cell * 2, pad), Offset(pad + cell * 2, pad + gridW), trimPx)
+                                        drawLine(wallTrim, Offset(pad, pad + cell * 2), Offset(pad + gridW, pad + cell * 2), trimPx)
+
+                                        // Buitenramen
+                                        val winThick = 5.2.dp.toPx()
+                                        drawWallWindowCapsule(pad + 1.5f * cell, pad, cell * 0.62f, winThick, true, Color.White, wallInk)
+                                        drawWallWindowCapsule(pad, pad + 1.5f * cell, cell * 0.62f, winThick, false, Color.White, wallInk)
+                                        drawWallWindowCapsule(pad + gridW, pad + 2.5f * cell, cell * 0.62f, winThick, false, Color.White, wallInk)
+                                    }
+
+                                    // 4) Kamernaam-pillen gecentreerd op onderrand van elke kamer
+                                    Layout(
+                                        modifier = Modifier
+                                            .padding(wallInset)
+                                            .fillMaxSize(),
+                                        content = {
+                                            tutorialRoomNames.forEach { label ->
+                                                Box(
+                                                    modifier = Modifier
+                                                        .background(Color(0xFFFCF9F2), RoundedCornerShape(999.dp))
+                                                        .border(1.1.dp, wallInk, RoundedCornerShape(999.dp))
+                                                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                                                ) {
+                                                    Text(
+                                                        text = label,
+                                                        fontSize = 7.4.sp,
+                                                        lineHeight = 9.sp,
+                                                        letterSpacing = 0.35.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = Color(0xFF1B1814),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    ) { measurables, constraints ->
+                                        val w = constraints.maxWidth
+                                        val h = constraints.maxHeight
+                                        val cell = w / 4f
+                                        val centers = listOf(1f to 2f, 3f to 2f, 1f to 4f, 3f to 4f)
+                                        val placeables = measurables.map { it.measure(Constraints(maxWidth = (cell * 2f).roundToInt())) }
+                                        layout(w, h) {
+                                            placeables.forEachIndexed { idx, p ->
+                                                val (cxFrac, cyFrac) = centers[idx]
+                                                val cx = (cxFrac * cell).roundToInt()
+                                                val cy = (cyFrac * cell).roundToInt()
+                                                val px = (cx - p.width / 2).coerceIn(2, (w - p.width - 2).coerceAtLeast(2))
+                                                val py = (cy - p.height / 2 - 2).coerceIn(0, (h - p.height).coerceAtLeast(0))
+                                                p.placeRelative(px, py)
+                                            }
+                                        }
+                                    }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Profielenstrip DIRECT onder de kaart (identiek aan het echte spel!)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Personages • Tik voor aanwijzingen & plaatsing",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${placedMap.size}/4",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        tutorialPersons.forEach { person ->
+                            val isPlaced = person.index in placedMap.values
+                            val isActiveTarget = activeTutorialPersonIdx == person.index && !isPlaced
+                            val isInspecting = inspectedPersonIndex == person.index
+                            val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
+                            val borderColor = when {
+                                isInspecting -> MaterialTheme.colorScheme.primary
+                                isActiveTarget -> Color(0xFFF2B649).copy(alpha = pulseAlpha)
+                                else -> MaterialTheme.colorScheme.outlineVariant
+                            }
+
+                            Surface(
+                                color = if (isInspecting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .border(
+                                        width = if (isInspecting || isActiveTarget) 2.dp else 1.dp,
+                                        color = borderColor,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        onPlayTick()
+                                        infoMessage = null
+                                        inspectedPersonIndex = person.index
+                                        viewedPersonIndices = viewedPersonIndices + person.index
+                                    }
+                                    .testTag("tutorial_profile_${person.name.lowercase()}")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    PolaroidPortraitToken(
+                                        name = person.name,
+                                        avatarId = person.avatarId,
+                                        gender = person.gender,
+                                        accentColor = badgeColor,
+                                        isVictim = person.isVictim,
+                                        darkTheme = darkTheme,
+                                        tiltDegrees = if (person.index % 2 == 0) -2.4f else 2.4f,
+                                        avatarSize = 28.dp,
+                                        modifier = Modifier.width(46.dp)
+                                    )
+                                    Column {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = person.role,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontSize = 11.5.sp,
+                                                maxLines = 1
+                                            )
+                                            if (isPlaced) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.CheckCircle,
+                                                    contentDescription = "Geplaatst",
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = "1 aanwijzing",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Aanwijzingenslot onder de profielenstrip (net als in PuzzleScreen!)
+                if (inspectedPerson == null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.TouchApp,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Tik op een personageprofiel hierboven om diens aanwijzing te bekijken.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    val badgeColor = suspectColors[inspectedPerson.colorIndex % suspectColors.size]
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .testTag("tutorial_profile_clue_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                PersonPortraitAvatar(
+                                    avatarId = inspectedPerson.avatarId,
+                                    gender = inspectedPerson.gender,
+                                    ringColor = badgeColor,
+                                    isVictim = inspectedPerson.isVictim,
+                                    darkTheme = darkTheme,
+                                    size = 28.dp
+                                )
+                                Text(
+                                    text = "Aanwijzing • ${inspectedPerson.name} (${inspectedPerson.role})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(
+                                text = "• ${inspectedPerson.clueTextNl}",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
                 }
@@ -765,12 +964,13 @@ fun InteractiveTutorialScreen(
                                             .clickable {
                                                 selectedKiller = suspect.index
                                                 if (suspect.index == 3) {
-                                                    wrongTapMessage = null
+                                                    infoMessage = null
                                                     isSolved = true
                                                 } else {
                                                     onPlayTick()
                                                     val pos = if (suspect.index == 1) "D1" else "C4"
-                                                    wrongTapMessage = "${suspect.name} staat op $pos en dus niet diagonaal naast Bas (B2). Kijk langs de rode stippellijn naar A3!"
+                                                    infoIsError = true
+                                                    infoMessage = "${suspect.name} staat op $pos en dus niet diagonaal naast Bas (B2). Kijk langs de rode stippellijn naar A3!"
                                                 }
                                             }
                                             .testTag("tutorial_accuse_${suspect.name.lowercase()}")
@@ -824,7 +1024,7 @@ fun InteractiveTutorialScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                             Text(
-                                text = "Lotte (A3) staat als enige diagonaal naast Bas (B2). Je bent klaar voor de echte dossiers!",
+                                text = "Lotte (A3) staat als enige diagonaal naast Bas (B2). Je bent klaar voor alle 10.000 zaken!",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -843,7 +1043,7 @@ fun InteractiveTutorialScreen(
                         OutlinedButton(
                             onClick = {
                                 onPlayTick()
-                                wrongTapMessage = null
+                                infoMessage = null
                                 stepIndex--
                             },
                             modifier = Modifier.height(48.dp)
@@ -860,8 +1060,11 @@ fun InteractiveTutorialScreen(
                         Button(
                             onClick = {
                                 onPlayTick()
-                                wrongTapMessage = null
-                                stepIndex++
+                                infoMessage = null
+                                val nextStep = stepIndex + 1
+                                stepIndex = nextStep
+                                // Focus automatisch op het profiel van de volgende stap of houd leeg zodat gebruiker zelf tikt
+                                inspectedPersonIndex = null
                             },
                             enabled = isCurrentStepComplete,
                             modifier = Modifier

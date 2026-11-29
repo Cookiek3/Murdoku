@@ -6,10 +6,33 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+data class PuzzleSummaryRow(
+    val puzzleNumber: Int,
+    val titleNl: String,
+    val difficultyName: String,
+    val killerName: String,
+    val isSolved: Boolean,
+    val hasProgress: Boolean,
+    val isBookmarked: Boolean,
+    val elapsedSeconds: Int,
+    val hintsUsed: Int,
+    val attempts: Int,
+    val score: Int,
+    val solvedAtEpochMs: Long
+)
+
 @Dao
 interface MurdokuDao {
-    @Query("SELECT * FROM puzzles ORDER BY puzzleNumber ASC")
-    fun observeAllPuzzles(): Flow<List<MurdokuEntity>>
+    @Query(
+        """
+        SELECT puzzleNumber, titleNl, difficultyName, killerName,
+               isSolved, hasProgress, isBookmarked, elapsedSeconds,
+               hintsUsed, attempts, score, solvedAtEpochMs
+        FROM puzzles
+        ORDER BY puzzleNumber ASC
+        """
+    )
+    fun observePuzzleSummaries(): Flow<List<PuzzleSummaryRow>>
 
     @Query("SELECT * FROM puzzles WHERE puzzleNumber = :puzzleNumber LIMIT 1")
     fun observePuzzle(puzzleNumber: Int): Flow<MurdokuEntity?>

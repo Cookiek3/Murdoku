@@ -448,17 +448,10 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
         val furnHere = puzzle.furnitureAt(row, col)
         if (furnHere != null) {
             if (settings.value.soundEffectsEnabled) soundManager.playSoftTick()
-            val linkedClues = puzzle.clues.filter { it.involvesFurniture(furnHere.id) }
             val coordLabel = CellCoord(row, col).toCoordLabel()
-            val detail = if (linkedClues.isNotEmpty()) {
-                "Onderzocht: ${furnHere.type.articleAndNameNl} ($coordLabel)\n" +
-                    linkedClues.joinToString("\n") { "• ${it.textNl}" }
-            } else {
-                "Onderzocht: ${furnHere.type.articleAndNameNl} ($coordLabel) — bezet vakje (hier kan niemand staan)."
-            }
             _activeState.update {
                 it.copy(
-                    feedbackMessage = detail,
+                    feedbackMessage = "Op ${furnHere.type.articleAndNameNl} ($coordLabel) kan niemand staan — dit meubel dient als oriëntatiepunt voor de aanwijzingen hieronder.",
                     feedbackIsError = false
                 )
             }

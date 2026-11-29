@@ -12,15 +12,10 @@ Deze repository bevat een kant-en-klare GitHub Actions workflow (`.github/workfl
 3. **Vaste handtekening (signing key)**: de workflow herstelt de keystore vanuit GitHub Secret `DEBUG_KEYSTORE_BASE64`, uit `debug.keystore.base64`, of hergebruikt een gecachte keystore (en maakt er automatisch één aan als er nog geen bestaat). Daardoor installeer je nieuwe versies direct over eerdere GitHub-builds heen zonder de app te verwijderen.
 4. **Databehoud bij updates**: Room-migraties en Android Auto Backup (`murdoku_nl_offline.db` en `murdoku_preferences.preferences_pb`) bewaren je voortgang, reeksen en ranglijst automatisch.
 
-### Hoe bouw je een nieuwe update op GitHub?
-1. Push je wijzigingen naar `main` (of klik in GitHub onder **Actions → Murdoku NL - Build & Release → Run workflow**).
-2. Download het nieuwste `.apk`-bestand onder **Artifacts**, of maak een release aan door een tag te pushen:
-   ```bash
-   git tag v1.1.0
-   git push origin v1.1.0
-   ```
-   Bij een `v*`-tag (of vinkje *Maak ook een GitHub Release aan*) verschijnt de nieuwste `Murdoku-NL-*.apk` direct onder **Releases**.
-3. Open in de app het tabblad **Regels** onderaan onder *App-versie & GitHub-updates* om je geïnstalleerde versie te bekijken en direct naar je GitHub Releases-pagina te gaan.
+### Hoe bouw je automatisch een nieuwe update op GitHub?
+1. Push je wijzigingen naar GitHub (naar `main` of `master`, of elke andere branch).
+2. De workflow start **volledig automatisch** bij elke push, verhoogt het buildnummer, draait de tests en compileert de nieuwe `.apk`.
+3. Bij elke push naar `main` of `master` (of een `v*`-tag) wordt de kant-en-klare `Murdoku-NL-*.apk` meteen automatisch gepubliceerd onder **Releases** (en bij iedere branch ook onder **Actions → Artifacts**).
 
 ### Optioneel: eigen vaste sleutel of Play Store Release-sleutel instellen
 - **Permanente debug-sleutel**: voeg optioneel `DEBUG_KEYSTORE_BASE64` toe onder **Settings → Secrets and variables → Actions** als je niet afhankelijk wilt zijn van de workflow-cache.

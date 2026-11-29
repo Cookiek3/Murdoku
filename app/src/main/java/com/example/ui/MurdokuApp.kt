@@ -383,7 +383,6 @@ fun MurdokuApp(
                                 onSetAutoCross = viewModel::setAutoCrossOnPlace,
                                 onSetIncludePdfSolution = viewModel::setIncludeSolutionInPdf,
                                 onSetSoundEffects = viewModel::setSoundEffectsEnabled,
-                                onSetGithubRepository = viewModel::setGithubRepository,
                                 onExportDifficultySamplePdf = { diff ->
                                     scope.launch {
                                         val start = when (diff) {

@@ -7,6 +7,8 @@ import com.example.engine.DutchMysteryContent
 import com.example.engine.MurdokuGenerator
 import com.example.engine.MurdokuScoring
 import com.example.model.Difficulty
+import com.example.ui.components.RoomFloorStyle
+import com.example.ui.components.floorStyleForRoom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -130,5 +132,19 @@ class MurdokuGeneratorTest {
         assertEquals("", AppPreferences.normalizeGithubRepoSlug("javascript:alert(1)"))
         assertEquals("", AppPreferences.normalizeGithubRepoSlug("https://evil.example.com/a/b"))
         assertEquals("", AppPreferences.normalizeGithubRepoSlug("only-owner"))
+    }
+
+    @Test
+    fun `dutch rooms receive distinct thematic floor styles`() {
+        assertEquals(RoomFloorStyle.PARQUET_WOOD, floorStyleForRoom("Bibliotheek", 0))
+        assertEquals(RoomFloorStyle.MARBLE_CHECKER, floorStyleForRoom("Hal", 1))
+        assertEquals(RoomFloorStyle.STONE_TILE, floorStyleForRoom("Keuken", 2))
+        assertEquals(RoomFloorStyle.CONSERVATORY_MOSAIC, floorStyleForRoom("Serre", 3))
+        assertEquals(RoomFloorStyle.PLUSH_CARPET, floorStyleForRoom("Biljartkamer", 4))
+
+        val usedStyles = DutchMysteryContent.roomNames.mapIndexed { idx, name ->
+            floorStyleForRoom(name, idx)
+        }.toSet()
+        assertEquals(RoomFloorStyle.entries.size, usedStyles.size)
     }
 }

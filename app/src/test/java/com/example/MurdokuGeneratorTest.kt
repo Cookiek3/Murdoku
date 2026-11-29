@@ -4,8 +4,10 @@ import com.example.audio.MurdokuSoundManager
 import com.example.data.AppPreferences
 import com.example.engine.DailyPuzzleSelector
 import com.example.engine.DutchMysteryContent
+import com.example.engine.MurdokuAutoCross
 import com.example.engine.MurdokuGenerator
 import com.example.engine.MurdokuScoring
+import com.example.model.CellMark
 import com.example.model.Difficulty
 import com.example.ui.components.RoomFloorStyle
 import com.example.ui.components.floorStyleForRoom
@@ -150,5 +152,42 @@ class MurdokuGeneratorTest {
             floorStyleForRoom(name, idx)
         }.toSet()
         assertEquals(RoomFloorStyle.entries.size, usedStyles.size)
+    }
+
+    @Test
+    fun `removing placed suspect clears uncovered auto-crosses while keeping shared crosses`() {
+        val puzzle = MurdokuGenerator.generatePuzzle(1, Difficulty.BEGINNER)
+        val n = puzzle.gridSize
+        val p0 = puzzle.solutionByPerson[0]
+        val p1 = puzzle.solutionByPerson[1]
+
+        val grid = List(n) { MutableList<CellMark>(n) { CellMark.Empty } }
+        grid[p0.row][p0.col] = CellMark.PlacedPerson(0)
+        MurdokuAutoCross.applyAutoCrosses(puzzle, grid, p0.row, p0.col)
+
+        grid[p1.row][p1.col] = CellMark.PlacedPerson(1)
+        MurdokuAutoCross.applyAutoCrosses(puzzle, grid, p1.row, p1.col)
+
+        // Haal persoon 1 weer weg
+        grid[p1.row][p1.col] = CellMark.Empty
+        MurdokuAutoCross.clearUncoveredAutoCrosses(puzzle, grid, p1.row, p1.col)
+
+        // Alleen vakjes die nog steeds door p0 worden uitgesloten mogen CrossedOut blijven
+        val room0 = puzzle.roomAt(p0.row, p0.col)
+        for (r in 0 until n) {
+            for (c in 0 until n) {
+                if (r == p0.row && c == p0.col) {
+                    assertEquals(CellMark.PlacedPerson(0), grid[r][c])
+                    continue
+                }
+                if (puzzle.furnitureAt(r, c) != null) {
+                    assertEquals(CellMark.Empty, grid[r][c])
+                    continue
+                }
+                val stillCoveredByP0 = r == p0.row || c == p0.col || puzzle.roomAt(r, c) == room0
+                val expected = if (stillCoveredByP0) CellMark.CrossedOut else CellMark.Empty
+                assertEquals("Cel ($r,$c) na verwijderen van verdachte", expected, grid[r][c])
+            }
+        }
     }
 }

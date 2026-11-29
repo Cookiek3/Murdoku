@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -249,20 +250,26 @@ fun PuzzleScreen(
             }
         }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isWide = maxWidth >= 740.dp
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val isWide = maxWidth >= 700.dp
 
             if (isWide) {
+                val tabletBoardCap = (maxHeight - 165.dp).coerceIn(300.dp, 540.dp)
                 Row(
                     modifier = Modifier
+                        .widthIn(max = 1140.dp)
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(1.05f)
                             .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         MurdokuBoard(
@@ -270,6 +277,7 @@ fun PuzzleScreen(
                             gridMarks = progress.gridMarks,
                             conflictCells = state.conflictCells,
                             darkTheme = darkTheme,
+                            maxBoardSize = tabletBoardCap,
                             onCellTap = onCellTap,
                             onCellLongPress = onCellLongPress
                         )
@@ -283,6 +291,7 @@ fun PuzzleScreen(
                             onVerify = onVerify,
                             onToggleAutoCross = onToggleAutoCross
                         )
+                        Spacer(Modifier.height(10.dp))
                     }
 
                     Column(
@@ -301,6 +310,7 @@ fun PuzzleScreen(
                             checkedClueIds = progress.checkedClueIds,
                             darkTheme = darkTheme,
                             isSolved = progress.isSolved,
+                            isTabletGrid = true,
                             onSelectPerson = onSelectPerson
                         )
 
@@ -324,10 +334,10 @@ fun PuzzleScreen(
                     }
                 }
             } else {
-                // Gestroomlijnde verticale Murdoku-indeling: bord direct bovenaan,
-                // verdachten-strip direct eronder, persoonlijke aanwijzingen alleen bij klik!
+                // Gestroomlijnde verticale Murdoku-indeling voor smartphone & compacte schermen
                 Column(
                     modifier = Modifier
+                        .widthIn(max = 560.dp)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -352,6 +362,7 @@ fun PuzzleScreen(
                         checkedClueIds = progress.checkedClueIds,
                         darkTheme = darkTheme,
                         isSolved = progress.isSolved,
+                        isTabletGrid = false,
                         onSelectPerson = onSelectPerson
                     )
 
@@ -715,6 +726,7 @@ private fun PuzzleHeaderBar(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonSelectorStrip(
     persons: List<Person>,
@@ -726,9 +738,18 @@ private fun PersonSelectorStrip(
     checkedClueIds: Set<Int>,
     darkTheme: Boolean,
     isSolved: Boolean,
+    isTabletGrid: Boolean = false,
     onSelectPerson: (Int) -> Unit
 ) {
     val suspectColors = if (darkTheme) SuspectBadgeColorsDark else SuspectBadgeColors
+
+    // Zet personen met aanwijzingen altijd eerst; personen zonder aanwijzingen laatst
+    val sortedPersons = remember(persons, cluesByPerson) {
+        persons.sortedWith(
+            compareByDescending<Person> { cluesByPerson[it.index].orEmpty().isNotEmpty() }
+                .thenBy { it.index }
+        )
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -739,8 +760,12 @@ private fun PersonSelectorStrip(
             Text(
                 text = "Personages • Tik voor aanwijzingen & plaatsing",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "${placedPersons.size}/${persons.size}",
                 fontFamily = JetBrainsMonoFamily,
@@ -749,94 +774,113 @@ private fun PersonSelectorStrip(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            persons.forEach { person ->
-                val isSelectedForBoard = selectedPersonIndex == person.index &&
-                    (toolMode == SolveToolMode.PLACE || toolMode == SolveToolMode.NOTES)
-                val isInspecting = inspectedPersonIndex == person.index
-                val isPlaced = person.index in placedPersons
-                val personClues = cluesByPerson[person.index].orEmpty()
-                val remainingClues = personClues.count { it.id !in checkedClueIds }
-                val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
+        val cardContent: @Composable (Person, Modifier) -> Unit = { person, itemMod ->
+            val isSelectedForBoard = selectedPersonIndex == person.index &&
+                (toolMode == SolveToolMode.PLACE || toolMode == SolveToolMode.NOTES)
+            val isInspecting = inspectedPersonIndex == person.index
+            val isPlaced = person.index in placedPersons
+            val personClues = cluesByPerson[person.index].orEmpty()
+            val remainingClues = personClues.count { it.id !in checkedClueIds }
+            val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
+            val tiltAngle = if (person.index % 2 == 0) -2.4f else 2.4f
 
-                val tiltAngle = if (person.index % 2 == 0) -2.4f else 2.4f
-
-                Surface(
-                    color = when {
-                        isInspecting -> MaterialTheme.colorScheme.primaryContainer
-                        isSelectedForBoard -> MaterialTheme.colorScheme.secondaryContainer
-                        else -> MaterialTheme.colorScheme.surface
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .border(
-                            width = if (isInspecting || isSelectedForBoard) 2.dp else 1.dp,
-                            color = when {
-                                isInspecting -> MaterialTheme.colorScheme.primary
-                                isSelectedForBoard -> MaterialTheme.colorScheme.secondary
-                                else -> MaterialTheme.colorScheme.outlineVariant
-                            },
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSelectPerson(person.index) }
-                        .testTag("select_person_${person.index}")
+            Surface(
+                color = when {
+                    isInspecting -> MaterialTheme.colorScheme.primaryContainer
+                    isSelectedForBoard -> MaterialTheme.colorScheme.secondaryContainer
+                    personClues.isEmpty() -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    else -> MaterialTheme.colorScheme.surface
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = itemMod
+                    .border(
+                        width = if (isInspecting || isSelectedForBoard) 2.dp else 1.dp,
+                        color = when {
+                            isInspecting -> MaterialTheme.colorScheme.primary
+                            isSelectedForBoard -> MaterialTheme.colorScheme.secondary
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onSelectPerson(person.index) }
+                    .testTag("select_person_${person.index}")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        PolaroidPortraitToken(
-                            name = if (person.name.length <= 10) person.name else person.name.substringBefore(" "),
-                            avatarId = person.avatarId,
-                            gender = person.gender,
-                            accentColor = badgeColor,
-                            isVictim = person.isVictim,
-                            darkTheme = darkTheme,
-                            tiltDegrees = tiltAngle,
-                            avatarSize = 29.dp,
-                            modifier = Modifier.width(48.dp)
-                        )
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = if (person.isVictim) "Slachtoffer" else person.role,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontSize = 11.5.sp,
-                                    maxLines = 1
-                                )
-                                if (isPlaced) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = "Geplaatst",
-                                        tint = MaterialTheme.colorScheme.tertiary,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                }
-                            }
+                    PolaroidPortraitToken(
+                        name = if (person.name.length <= 10) person.name else person.name.substringBefore(" "),
+                        avatarId = person.avatarId,
+                        gender = person.gender,
+                        accentColor = badgeColor,
+                        isVictim = person.isVictim,
+                        darkTheme = darkTheme,
+                        tiltDegrees = tiltAngle,
+                        avatarSize = 29.dp,
+                        modifier = Modifier.width(48.dp)
+                    )
+                    Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                text = when {
-                                    personClues.isEmpty() -> if (isPlaced) "Geplaatst ✓" else "Tik om te plaatsen"
-                                    remainingClues == 0 -> "Aanwijzingen ✓"
-                                    personClues.size == 1 -> "1 aanwijzing"
-                                    else -> "${personClues.size} aanwijzingen"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                text = if (person.isVictim) "Slachtoffer" else person.role,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (isPlaced) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = "Geplaatst",
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
                         }
+                        Text(
+                            text = when {
+                                personClues.isEmpty() -> if (isPlaced) "Geplaatst ✓" else "Geen aanwijzing"
+                                remainingClues == 0 -> "Aanwijzingen ✓"
+                                personClues.size == 1 -> "1 aanwijzing"
+                                else -> "${personClues.size} aanwijzingen"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
+                }
+            }
+        }
+
+        if (isTabletGrid) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                maxItemsInEachRow = 2
+            ) {
+                sortedPersons.forEach { person ->
+                    cardContent(person, Modifier.weight(1f))
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                sortedPersons.forEach { person ->
+                    cardContent(person, Modifier)
                 }
             }
         }
@@ -1012,6 +1056,7 @@ private fun PersonClueInspectorSlot(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompactSolverDock(
     state: ActivePuzzleUiState,
@@ -1035,14 +1080,12 @@ private fun CompactSolverDock(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Rij 1: Teken- & Plaatsmodus (compact als bestaande Murdoku-apps)
+            // Rij 1: 4 evenwichtige gereedschapsknoppen zonder afkappen op smalle schermen
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ToolChip(
@@ -1050,44 +1093,48 @@ private fun CompactSolverDock(
                     label = "Plaatsen",
                     icon = Icons.Rounded.Create,
                     tag = "tool_place",
-                    onClick = { onSelectToolMode(SolveToolMode.PLACE) }
+                    onClick = { onSelectToolMode(SolveToolMode.PLACE) },
+                    modifier = Modifier.weight(1f)
                 )
                 ToolChip(
                     selected = state.toolMode == SolveToolMode.CROSS,
-                    label = "Kruisje (×)",
+                    label = "Kruisje",
                     icon = Icons.Rounded.Close,
                     tag = "tool_cross",
-                    onClick = { onSelectToolMode(SolveToolMode.CROSS) }
+                    onClick = { onSelectToolMode(SolveToolMode.CROSS) },
+                    modifier = Modifier.weight(1f)
                 )
                 ToolChip(
                     selected = state.toolMode == SolveToolMode.NOTES,
-                    label = "Notities",
+                    label = "Notitie",
                     icon = Icons.Rounded.EditNote,
                     tag = "tool_notes",
-                    onClick = { onSelectToolMode(SolveToolMode.NOTES) }
+                    onClick = { onSelectToolMode(SolveToolMode.NOTES) },
+                    modifier = Modifier.weight(1f)
                 )
                 ToolChip(
                     selected = state.toolMode == SolveToolMode.ERASE,
                     label = "Wissen",
                     icon = Icons.Rounded.Backspace,
                     tag = "tool_erase",
-                    onClick = { onSelectToolMode(SolveToolMode.ERASE) }
+                    onClick = { onSelectToolMode(SolveToolMode.ERASE) },
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            // Rij 2: Acties & Hulpmiddelen
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+            // Rij 2: Acties & Hulpmiddelen (meeschalend op telefoon & tablet)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 OutlinedButton(
                     onClick = onUndo,
                     enabled = state.canUndo && !isSolved,
                     contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.testTag("undo_button")
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("undo_button")
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Ongedaan maken", modifier = Modifier.size(17.dp))
                 }
@@ -1095,7 +1142,9 @@ private fun CompactSolverDock(
                     onClick = onRedo,
                     enabled = state.canRedo && !isSolved,
                     contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.testTag("redo_button")
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("redo_button")
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = "Opnieuw", modifier = Modifier.size(17.dp))
                 }
@@ -1103,21 +1152,25 @@ private fun CompactSolverDock(
                     onClick = onRequestHint,
                     enabled = !isSolved && hintsRemaining > 0,
                     contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.testTag("hint_button")
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("hint_button")
                 ) {
                     Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Hint ($hintsRemaining/${MurdokuScoring.MAX_HINTS_PER_PUZZLE})")
+                    Text("Hint ($hintsRemaining/${MurdokuScoring.MAX_HINTS_PER_PUZZLE})", maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = onVerify,
                     enabled = !isSolved,
                     contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.testTag("verify_button")
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("verify_button")
                 ) {
                     Icon(Icons.Rounded.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Controleer")
+                    Text("Controleer", maxLines = 1)
                 }
                 FilterChip(
                     selected = autoCrossEnabled,
@@ -1125,8 +1178,10 @@ private fun CompactSolverDock(
                     leadingIcon = {
                         Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(15.dp))
                     },
-                    label = { Text("Auto-×") },
-                    modifier = Modifier.testTag("auto_cross_switch")
+                    label = { Text("Auto-×", maxLines = 1) },
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("auto_cross_switch")
                 )
             }
         }
@@ -1139,22 +1194,49 @@ private fun ToolChip(
     label: String,
     icon: ImageVector,
     tag: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        leadingIcon = {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-        },
-        label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-        ),
-        modifier = Modifier.testTag(tag)
-    )
+    val bgColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    val fgColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier
+            .height(42.dp)
+            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = fgColor,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = label,
+                color = fgColor,
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = 11.5.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

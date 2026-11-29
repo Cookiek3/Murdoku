@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -182,6 +184,7 @@ private val tutorialFloorStyles = listOf(
 )
 private val tutorialPaletteIndices = listOf(0, 3, 2, 5) // Perzik, Botergeel, Mint, Pastelroze
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InteractiveTutorialScreen(
     detectiveName: String,
@@ -276,15 +279,25 @@ fun InteractiveTutorialScreen(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            contentAlignment = Alignment.TopCenter
         ) {
+            val isWideTablet = maxWidth >= 720.dp
+            val maxContentWidth = if (isWideTablet) 1060.dp else 560.dp
+            val maxTutorialBoardSize = if (isWideTablet) {
+                (maxHeight - 150.dp).coerceIn(280.dp, 440.dp)
+            } else {
+                340.dp
+            }
+
             Column(
-                modifier = Modifier.widthIn(max = 560.dp),
+                modifier = Modifier
+                    .widthIn(max = maxContentWidth)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Bovenbalk: titel + voortgang + overslaan
@@ -443,6 +456,7 @@ fun InteractiveTutorialScreen(
                 val wallTrim = Color(0xFF3F3830)
                 val thinGridColor = Color(0x421D1A16)
 
+                val tutorialBoardBlock: @Composable () -> Unit = {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = boardCardBg,
@@ -459,7 +473,7 @@ fun InteractiveTutorialScreen(
                     ) {
                         val coordStrip = 18.dp
                         val wallInset = 5.dp
-                        val outerSize = (maxWidth - coordStrip).coerceAtMost(336.dp)
+                        val outerSize = (maxWidth - coordStrip).coerceAtMost(maxTutorialBoardSize)
                         val innerGridSize = outerSize - (wallInset * 2)
 
                         Column(
@@ -785,7 +799,10 @@ fun InteractiveTutorialScreen(
                         }
                     }
                 }
+                } // einde tutorialBoardBlock
 
+                val tutorialProfilesAndCluesBlock: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // Profielenstrip DIRECT onder de kaart (identiek aan het echte spel!)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
@@ -796,8 +813,12 @@ fun InteractiveTutorialScreen(
                         Text(
                             text = "Personages • Tik voor aanwijzingen & plaatsing",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = "${placedMap.size}/4",
                             style = MaterialTheme.typography.labelSmall,
@@ -806,86 +827,104 @@ fun InteractiveTutorialScreen(
                         )
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        tutorialPersons.forEach { person ->
-                            val isPlaced = person.index in placedMap.values
-                            val isActiveTarget = activeTutorialPersonIdx == person.index && !isPlaced
-                            val isInspecting = inspectedPersonIndex == person.index
-                            val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
-                            val borderColor = when {
-                                isInspecting -> MaterialTheme.colorScheme.primary
-                                isActiveTarget -> Color(0xFFF2B649).copy(alpha = pulseAlpha)
-                                else -> MaterialTheme.colorScheme.outlineVariant
-                            }
+                    val profileChip: @Composable (TutorialPerson, Modifier) -> Unit = { person, itemMod ->
+                        val isPlaced = person.index in placedMap.values
+                        val isActiveTarget = activeTutorialPersonIdx == person.index && !isPlaced
+                        val isInspecting = inspectedPersonIndex == person.index
+                        val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
+                        val borderColor = when {
+                            isInspecting -> MaterialTheme.colorScheme.primary
+                            isActiveTarget -> Color(0xFFF2B649).copy(alpha = pulseAlpha)
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        }
 
-                            Surface(
-                                color = if (isInspecting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .border(
-                                        width = if (isInspecting || isActiveTarget) 2.dp else 1.dp,
-                                        color = borderColor,
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        onPlayTick()
-                                        infoMessage = null
-                                        inspectedPersonIndex = person.index
-                                        viewedPersonIndices = viewedPersonIndices + person.index
-                                    }
-                                    .testTag("tutorial_profile_${person.name.lowercase()}")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    PolaroidPortraitToken(
-                                        name = person.name,
-                                        avatarId = person.avatarId,
-                                        gender = person.gender,
-                                        accentColor = badgeColor,
-                                        isVictim = person.isVictim,
-                                        darkTheme = darkTheme,
-                                        tiltDegrees = if (person.index % 2 == 0) -2.4f else 2.4f,
-                                        avatarSize = 28.dp,
-                                        modifier = Modifier.width(46.dp)
-                                    )
-                                    Column {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = person.role,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontSize = 11.5.sp,
-                                                maxLines = 1
-                                            )
-                                            if (isPlaced) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.CheckCircle,
-                                                    contentDescription = "Geplaatst",
-                                                    tint = MaterialTheme.colorScheme.tertiary,
-                                                    modifier = Modifier.size(13.dp)
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            text = "1 aanwijzing",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontSize = 10.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1
-                                        )
-                                    }
+                        Surface(
+                            color = if (isInspecting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = itemMod
+                                .border(
+                                    width = if (isInspecting || isActiveTarget) 2.dp else 1.dp,
+                                    color = borderColor,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    onPlayTick()
+                                    infoMessage = null
+                                    inspectedPersonIndex = person.index
+                                    viewedPersonIndices = viewedPersonIndices + person.index
                                 }
+                                .testTag("tutorial_profile_${person.name.lowercase()}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                PolaroidPortraitToken(
+                                    name = person.name,
+                                    avatarId = person.avatarId,
+                                    gender = person.gender,
+                                    accentColor = badgeColor,
+                                    isVictim = person.isVictim,
+                                    darkTheme = darkTheme,
+                                    tiltDegrees = if (person.index % 2 == 0) -2.4f else 2.4f,
+                                    avatarSize = 28.dp,
+                                    modifier = Modifier.width(46.dp)
+                                )
+                                Column {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = person.role,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontSize = 11.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (isPlaced) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CheckCircle,
+                                                contentDescription = "Geplaatst",
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "1 aanwijzing",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontSize = 10.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (isWideTablet) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            maxItemsInEachRow = 2
+                        ) {
+                            tutorialPersons.forEach { person ->
+                                profileChip(person, Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            tutorialPersons.forEach { person ->
+                                profileChip(person, Modifier)
                             }
                         }
                     }
@@ -1131,6 +1170,26 @@ fun InteractiveTutorialScreen(
                 }
 
                 Spacer(Modifier.height(16.dp))
+                } // einde right column
+                } // einde tutorialProfilesAndCluesBlock
+
+                if (isWideTablet) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(modifier = Modifier.weight(0.95f)) {
+                            tutorialBoardBlock()
+                        }
+                        Box(modifier = Modifier.weight(1.05f)) {
+                            tutorialProfilesAndCluesBlock()
+                        }
+                    }
+                } else {
+                    tutorialBoardBlock()
+                    tutorialProfilesAndCluesBlock()
+                }
             }
         }
     }

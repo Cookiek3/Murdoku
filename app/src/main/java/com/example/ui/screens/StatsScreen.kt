@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,7 +104,7 @@ fun StatsScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 840.dp),
+            modifier = Modifier.widthIn(max = 1040.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
@@ -385,20 +387,59 @@ fun StatsScreen(
                     }
                 }
 
-                // Per moeilijkheidsgraad sectie
+                // Per moeilijkheidsgraad sectie (2x2 op tablet, gestapeld op smartphone)
                 Text(
                     text = "Prestaties per moeilijkheidsgraad",
                     style = MaterialTheme.typography.titleLarge
                 )
 
-                stats.difficultyStats.forEach { item ->
-                    DifficultyStatCard(stat = item)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 640.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            stats.difficultyStats.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { item ->
+                                        DifficultyStatCard(
+                                            stat = item,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            stats.difficultyStats.forEach { item ->
+                                DifficultyStatCard(stat = item)
+                            }
+                        }
+                    }
                 }
             } else {
                 // RANGLIJST & PUNTENSYSTEEM SECTIE
-                ScoringRulesCard()
-
-                DetectiveRankLadderCard(totalScore = stats.totalScore)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 720.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) { ScoringRulesCard() }
+                            Box(modifier = Modifier.weight(1f)) { DetectiveRankLadderCard(totalScore = stats.totalScore) }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ScoringRulesCard()
+                            DetectiveRankLadderCard(totalScore = stats.totalScore)
+                        }
+                    }
+                }
 
                 Text(
                     text = "Top Scores Ranglijst",
@@ -470,12 +511,39 @@ fun StatsScreen(
                         }
                     }
                 } else {
-                    filteredEntries.forEachIndexed { idx, entry ->
-                        LeaderboardEntryCard(
-                            rank = idx + 1,
-                            entry = entry,
-                            onClick = { onOpenPuzzle(entry.puzzleNumber) }
-                        )
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        if (maxWidth >= 700.dp) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                filteredEntries.withIndex().chunked(2).forEach { pair ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        pair.forEach { indexed ->
+                                            LeaderboardEntryCard(
+                                                rank = indexed.index + 1,
+                                                entry = indexed.value,
+                                                onClick = { onOpenPuzzle(indexed.value.puzzleNumber) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (pair.size == 1) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                filteredEntries.forEachIndexed { idx, entry ->
+                                    LeaderboardEntryCard(
+                                        rank = idx + 1,
+                                        entry = entry,
+                                        onClick = { onOpenPuzzle(entry.puzzleNumber) }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -676,7 +744,8 @@ private fun DetectiveRankLadderCard(totalScore: Int) {
 private fun LeaderboardEntryCard(
     rank: Int,
     entry: PuzzleSummary,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val badgeBg = when (rank) {
         1 -> MaterialTheme.colorScheme.primary
@@ -694,7 +763,7 @@ private fun LeaderboardEntryCard(
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
@@ -853,8 +922,12 @@ private fun StatKpiCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DifficultyStatCard(stat: DifficultyStat) {
+private fun DifficultyStatCard(
+    stat: DifficultyStat,
+    modifier: Modifier = Modifier
+) {
     val accent = when (stat.difficulty) {
         Difficulty.BEGINNER -> MaterialTheme.colorScheme.tertiary
         Difficulty.GEVORDERD -> MaterialTheme.colorScheme.secondary
@@ -865,7 +938,7 @@ private fun DifficultyStatCard(stat: DifficultyStat) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .testTag("diff_stat_${stat.difficulty.name.lowercase()}")
@@ -928,9 +1001,10 @@ private fun DifficultyStatCard(stat: DifficultyStat) {
                     .clip(RoundedCornerShape(4.dp))
             )
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

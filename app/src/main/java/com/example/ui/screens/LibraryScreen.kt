@@ -131,7 +131,12 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val columns = if (maxWidth >= 700.dp) 2 else 1
+        val isWideTablet = maxWidth >= 720.dp
+        val columns = when {
+            maxWidth >= 1020.dp -> 3
+            maxWidth >= 640.dp -> 2
+            else -> 1
+        }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
@@ -140,7 +145,7 @@ fun LibraryScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 960.dp)
+                .widthIn(max = 1120.dp)
                 .align(Alignment.TopCenter)
         ) {
             // Bovenste profiel- & statusstrip
@@ -159,25 +164,54 @@ fun LibraryScreen(
                 )
             }
 
-            // Dagelijkse Puzzel kaart (voor alle spelers wereldwijd elke dag dezelfde unieke puzzel)
-            item(span = { GridItemSpan(columns) }) {
-                DailyPuzzleCard(
-                    dailyState = dailyPuzzleState,
-                    onPlay = { onOpenDailyPuzzle(dailyPuzzleState.info.puzzleNumber) },
-                    onExportPdf = { onExportSinglePdf(dailyPuzzleState.info.puzzleNumber) }
-                )
-            }
+            if (isWideTablet) {
+                // Op tablet: Dagelijkse puzzel & Dossier-kaart naast elkaar voor optimale schermbenutting
+                item(span = { GridItemSpan(columns) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            DailyPuzzleCard(
+                                dailyState = dailyPuzzleState,
+                                onPlay = { onOpenDailyPuzzle(dailyPuzzleState.info.puzzleNumber) },
+                                onExportPdf = { onExportSinglePdf(dailyPuzzleState.info.puzzleNumber) }
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            DossierHeroCard(
+                                libraryState = libraryState,
+                                vaultStatus = vaultStatus,
+                                isDeviceOnline = isDeviceOnline,
+                                offlineTravelMode = offlineTravelMode,
+                                onOpenNewPuzzle = { showNewPuzzleDialog = true },
+                                onOpenBundlePdf = { showBundleDialog = true }
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Dagelijkse Puzzel kaart (smartphone)
+                item(span = { GridItemSpan(columns) }) {
+                    DailyPuzzleCard(
+                        dailyState = dailyPuzzleState,
+                        onPlay = { onOpenDailyPuzzle(dailyPuzzleState.info.puzzleNumber) },
+                        onExportPdf = { onExportSinglePdf(dailyPuzzleState.info.puzzleNumber) }
+                    )
+                }
 
-            // Hero Dossier Banner
-            item(span = { GridItemSpan(columns) }) {
-                DossierHeroCard(
-                    libraryState = libraryState,
-                    vaultStatus = vaultStatus,
-                    isDeviceOnline = isDeviceOnline,
-                    offlineTravelMode = offlineTravelMode,
-                    onOpenNewPuzzle = { showNewPuzzleDialog = true },
-                    onOpenBundlePdf = { showBundleDialog = true }
-                )
+                // Hero Dossier Banner (smartphone)
+                item(span = { GridItemSpan(columns) }) {
+                    DossierHeroCard(
+                        libraryState = libraryState,
+                        vaultStatus = vaultStatus,
+                        isDeviceOnline = isDeviceOnline,
+                        offlineTravelMode = offlineTravelMode,
+                        onOpenNewPuzzle = { showNewPuzzleDialog = true },
+                        onOpenBundlePdf = { showBundleDialog = true }
+                    )
+                }
             }
 
             // Zoekbalk
@@ -839,23 +873,25 @@ private fun DossierHeroCard(
             ) {
                 Button(
                     onClick = onOpenNewPuzzle,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("generate_new_puzzle_button")
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Nieuwe puzzel")
+                    Spacer(Modifier.width(5.dp))
+                    Text("Nieuwe puzzel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onOpenBundlePdf,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("export_bundle_pdf_button")
                 ) {
                     Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("PDF Bundel")
+                    Spacer(Modifier.width(5.dp))
+                    Text("PDF Bundel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

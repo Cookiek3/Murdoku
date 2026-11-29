@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -173,16 +174,19 @@ fun LaytonIntroScreen(
         )
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(skyBrush)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
+        val isTablet = maxWidth >= 720.dp
+        val sceneHeight = if (isTablet) 250.dp else 205.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 620.dp)
+                .widthIn(max = if (isTablet) 760.dp else 620.dp)
                 .align(Alignment.Center)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -243,7 +247,7 @@ fun LaytonIntroScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(sceneHeight)
                     .clip(RoundedCornerShape(18.dp))
                     .border(2.dp, Color(0xFF9C722B), RoundedCornerShape(18.dp))
             ) {

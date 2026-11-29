@@ -3,6 +3,8 @@ package com.example.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -73,23 +75,30 @@ fun RulesAndOfflineScreen(
     onStartTutorial: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.widthIn(max = 760.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = "Spelregels & Offline Kluis",
-                style = MaterialTheme.typography.headlineMedium
-            )
+        val isWideTablet = maxWidth >= 760.dp
 
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = 1040.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "Spelregels & Offline Kluis",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+
+                val offlineStatusCard: @Composable () -> Unit = {
             // Offline Status & Kluis
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -159,7 +168,9 @@ fun RulesAndOfflineScreen(
                     }
                 }
             }
+            } // einde offlineStatusCard
 
+            val pdfExportCard: @Composable () -> Unit = {
             // PDF & Print Opties
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -228,7 +239,9 @@ fun RulesAndOfflineScreen(
                     }
                 }
             }
+            } // einde pdfExportCard
 
+            val preferencesCard: @Composable () -> Unit = {
             // Voorkeuren (Thema & Hulpmiddelen)
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -249,7 +262,10 @@ fun RulesAndOfflineScreen(
                         Text("Weergave & Spelhulp", style = MaterialTheme.typography.titleMedium)
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         FilterChip(
                             selected = settings.followSystemTheme,
                             onClick = { onSetThemeMode(true, settings.darkTheme) },
@@ -332,7 +348,9 @@ fun RulesAndOfflineScreen(
                     }
                 }
             }
+            } // einde preferencesCard
 
+            val rulesCard: @Composable () -> Unit = {
             // Nederlandse Spelregels
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -413,6 +431,31 @@ fun RulesAndOfflineScreen(
                     }
                 }
             }
+            } // einde rulesCard
+
+            if (isWideTablet) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { offlineStatusCard() }
+                    Box(modifier = Modifier.weight(1f)) { pdfExportCard() }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { preferencesCard() }
+                    Box(modifier = Modifier.weight(1f)) { rulesCard() }
+                }
+            } else {
+                offlineStatusCard()
+                pdfExportCard()
+                preferencesCard()
+                rulesCard()
+            }
 
             // Over Murdoku NL & maker
             Card(
@@ -473,6 +516,7 @@ fun RulesAndOfflineScreen(
 
             Spacer(Modifier.height(16.dp))
         }
+    }
     }
 }
 

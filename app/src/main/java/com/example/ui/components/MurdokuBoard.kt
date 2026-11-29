@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CellCoord
@@ -102,6 +103,7 @@ fun MurdokuBoard(
     gridMarks: List<List<CellMark>>,
     conflictCells: Set<CellCoord>,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    maxBoardSize: Dp = 540.dp,
     onCellTap: (Int, Int) -> Unit,
     onCellLongPress: (Int, Int) -> Unit,
     modifier: Modifier = Modifier
@@ -186,8 +188,11 @@ fun MurdokuBoard(
         ) {
             val coordStrip = 19.dp
             val wallInset = 5.dp
-            val maxOuterWidth = (maxWidth - coordStrip).coerceAtMost(470.dp)
+            val boundedHeightCap = if (constraints.hasBoundedHeight) maxHeight - 24.dp else maxBoardSize
+            val maxOuterWidth = minOf(maxWidth - coordStrip, boundedHeightCap, maxBoardSize)
+                .coerceAtLeast(210.dp)
             val innerGridSize = maxOuterWidth - (wallInset * 2)
+            val cellDp = innerGridSize / n
 
             Column(
                 modifier = Modifier.align(Alignment.Center),
@@ -354,12 +359,8 @@ fun MurdokuBoard(
                                         ) {
                                             if (furn != null) {
                                                 val labelOnTop = (r to c) in bannerBottomCells
-                                                val furnSize = when {
-                                                    n <= 5 -> 39.dp
-                                                    n == 6 -> 33.dp
-                                                    n == 7 -> 27.dp
-                                                    else -> 22.dp
-                                                }
+                                                val furnSize = (cellDp * 0.56f).coerceIn(20.dp, 48.dp)
+                                                val labelPad = (cellDp * 0.13f).coerceIn(7.dp, 11.dp)
                                                 Box(
                                                     modifier = Modifier.fillMaxSize(),
                                                     contentAlignment = Alignment.Center
@@ -369,8 +370,8 @@ fun MurdokuBoard(
                                                         darkTheme = darkTheme,
                                                         size = furnSize,
                                                         modifier = Modifier.padding(
-                                                            top = if (labelOnTop) 9.dp else 0.dp,
-                                                            bottom = if (labelOnTop) 0.dp else 9.dp
+                                                            top = if (labelOnTop) labelPad else 0.dp,
+                                                            bottom = if (labelOnTop) 0.dp else labelPad
                                                         )
                                                     )
                                                     Box(
@@ -414,9 +415,11 @@ fun MurdokuBoard(
                                                 when (mark) {
                                                     CellMark.Empty -> Unit
                                                     CellMark.CrossedOut -> {
+                                                        val crossCircleSize = (cellDp * 0.38f).coerceIn(16.dp, 28.dp)
+                                                        val crossIconSize = (cellDp * 0.27f).coerceIn(11.dp, 20.dp)
                                                         Box(
                                                             modifier = Modifier
-                                                                .size(if (n <= 6) 24.dp else 18.dp)
+                                                                .size(crossCircleSize)
                                                                 .clip(CircleShape)
                                                                 .background(Color(0xB8FFFDF8)),
                                                             contentAlignment = Alignment.Center
@@ -425,7 +428,7 @@ fun MurdokuBoard(
                                                                 imageVector = Icons.Rounded.Close,
                                                                 contentDescription = "Uitgesloten",
                                                                 tint = Color(0xFF2B2722),
-                                                                modifier = Modifier.size(if (n <= 6) 17.dp else 13.dp)
+                                                                modifier = Modifier.size(crossIconSize)
                                                             )
                                                         }
                                                     }
@@ -438,10 +441,12 @@ fun MurdokuBoard(
                                                             suspectColors[person.colorIndex % suspectColors.size]
                                                         }
                                                         val tilt = if (mark.personIndex % 2 == 0) -3.5f else 3.5f
+                                                        val tokenWidth = (cellDp * 0.65f).coerceIn(24.dp, 50.dp)
+                                                        val avatarSize = (cellDp * 0.45f).coerceIn(16.dp, 36.dp)
                                                         Box(contentAlignment = Alignment.BottomCenter) {
                                                             Canvas(
                                                                 modifier = Modifier
-                                                                    .width(if (n <= 6) 36.dp else 26.dp)
+                                                                    .width(tokenWidth * 0.85f)
                                                                     .height(5.dp)
                                                             ) {
                                                                 drawOval(
@@ -458,20 +463,8 @@ fun MurdokuBoard(
                                                                 isVictim = person.isVictim,
                                                                 darkTheme = darkTheme,
                                                                 tiltDegrees = tilt,
-                                                                avatarSize = when {
-                                                                    n <= 5 -> 30.dp
-                                                                    n == 6 -> 25.dp
-                                                                    n == 7 -> 21.dp
-                                                                    else -> 17.dp
-                                                                },
-                                                                modifier = Modifier.width(
-                                                                    when {
-                                                                        n <= 5 -> 42.dp
-                                                                        n == 6 -> 36.dp
-                                                                        n == 7 -> 30.dp
-                                                                        else -> 25.dp
-                                                                    }
-                                                                )
+                                                                avatarSize = avatarSize,
+                                                                modifier = Modifier.width(tokenWidth)
                                                             )
                                                         }
                                                     }

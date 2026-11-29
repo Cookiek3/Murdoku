@@ -17,6 +17,7 @@ import com.example.data.UserSettings
 import com.example.engine.DailyPuzzleInfo
 import com.example.engine.DailyPuzzleSelector
 import com.example.engine.DetectiveRank
+import com.example.engine.MurdokuAutoCross
 import com.example.engine.MurdokuScoring
 import com.example.engine.ScoreBreakdown
 import com.example.model.CellCoord
@@ -357,7 +358,11 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
                     val chosenPerson = if (isSamePuzzle) {
                         current.selectedPersonIndex.coerceIn(0, def.gridSize - 1)
                     } else {
-                        1
+                        def.persons.firstOrNull { p ->
+                            !p.isVictim && def.clues.any { it.involvesPerson(p.index) }
+                        }?.index ?: def.persons.firstOrNull { p ->
+                            def.clues.any { it.involvesPerson(p.index) }
+                        }?.index ?: 1
                     }
                     _activeState.update {
                         it.copy(
@@ -467,13 +472,20 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
                 val targetPerson = state.selectedPersonIndex
                 if (currentCell is CellMark.PlacedPerson && currentCell.personIndex == targetPerson) {
                     newGrid[row][col] = CellMark.Empty
+                    if (settings.value.autoCrossOnPlace) {
+                        MurdokuAutoCross.clearUncoveredAutoCrosses(puzzle, newGrid, row, col)
+                    }
                 } else {
+                    var movedFrom: CellCoord? = null
                     // Verwijder eventuele eerdere plaatsing van dezelfde persoon elders op het bord
                     for (r in 0 until puzzle.gridSize) {
                         for (c in 0 until puzzle.gridSize) {
                             val m = newGrid[r][c]
                             if (m is CellMark.PlacedPerson && m.personIndex == targetPerson) {
                                 newGrid[r][c] = CellMark.Empty
+                                if (r != row || c != col) {
+                                    movedFrom = CellCoord(r, c)
+                                }
                             } else if (m is CellMark.PencilNotes && targetPerson in m.candidateIndices) {
                                 if (r == row || c == col || puzzle.roomAt(r, c) == puzzle.roomAt(row, col)) {
                                     val updatedNotes = m.candidateIndices - targetPerson
@@ -484,20 +496,12 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
                     }
                     newGrid[row][col] = CellMark.PlacedPerson(targetPerson)
 
-                    // Optioneel: zet automatisch kruisjes op lege cellen in dezelfde rij, kolom en kamer
+                    // Optioneel: schoon oude kruisjes op die niet meer gedekt zijn en zet nieuwe kruisjes
                     if (settings.value.autoCrossOnPlace) {
-                        val placedRoom = puzzle.roomAt(row, col)
-                        for (r in 0 until puzzle.gridSize) {
-                            for (c in 0 until puzzle.gridSize) {
-                                if (r == row && c == col) continue
-                                if (puzzle.furnitureAt(r, c) != null) continue
-                                if (r == row || c == col || puzzle.roomAt(r, c) == placedRoom) {
-                                    if (newGrid[r][c] is CellMark.Empty) {
-                                        newGrid[r][c] = CellMark.CrossedOut
-                                    }
-                                }
-                            }
+                        movedFrom?.let { prev ->
+                            MurdokuAutoCross.clearUncoveredAutoCrosses(puzzle, newGrid, prev.row, prev.col)
                         }
+                        MurdokuAutoCross.applyAutoCrosses(puzzle, newGrid, row, col)
                     }
                 }
             }
@@ -525,7 +529,11 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
             }
 
             SolveToolMode.ERASE -> {
+                val wasPlacedPerson = currentCell is CellMark.PlacedPerson
                 newGrid[row][col] = CellMark.Empty
+                if (wasPlacedPerson && settings.value.autoCrossOnPlace) {
+                    MurdokuAutoCross.clearUncoveredAutoCrosses(puzzle, newGrid, row, col)
+                }
             }
         }
 
@@ -689,6 +697,9 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
                     if (expected.row != r || expected.col != c) {
                         val personName = puzzle.persons[mark.personIndex].name
                         newGrid[r][c] = CellMark.Empty
+                        if (settings.value.autoCrossOnPlace) {
+                            MurdokuAutoCross.clearUncoveredAutoCrosses(puzzle, newGrid, r, c)
+                        }
                         commitGridChange(
                             puzzle = puzzle,
                             oldProgress = progress,
@@ -721,18 +732,7 @@ class MurdokuViewModel(application: Application) : AndroidViewModel(application)
             newGrid[sol.row][sol.col] = CellMark.PlacedPerson(nextPersonIdx)
 
             if (settings.value.autoCrossOnPlace) {
-                val placedRoom = puzzle.roomAt(sol.row, sol.col)
-                for (r in 0 until n) {
-                    for (c in 0 until n) {
-                        if (r == sol.row && c == sol.col) continue
-                        if (puzzle.furnitureAt(r, c) != null) continue
-                        if (r == sol.row || c == sol.col || puzzle.roomAt(r, c) == placedRoom) {
-                            if (newGrid[r][c] is CellMark.Empty) {
-                                newGrid[r][c] = CellMark.CrossedOut
-                            }
-                        }
-                    }
-                }
+                MurdokuAutoCross.applyAutoCrosses(puzzle, newGrid, sol.row, sol.col)
             }
 
             commitGridChange(

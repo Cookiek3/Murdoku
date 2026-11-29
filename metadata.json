@@ -1,0 +1,6 @@
+{
+  "name": "Murdoku NL",
+  "description": "Nederlandstalige Murdoku-puzzelapp met meer dan 550 offline zaken, directe oplosmodus en A4-PDF-export om te printen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

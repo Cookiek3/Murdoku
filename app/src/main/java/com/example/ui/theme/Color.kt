@@ -2,84 +2,95 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Klassiek Detective Dossier / Perkament & Inkt kleurenpalet
-val ParchmentLight = Color(0xFFFAF6EE)
-val ParchmentContainer = Color(0xFFF1EADF)
-val ParchmentCard = Color(0xFFFFFDF9)
-val InkDark = Color(0xFF1C1B18)
-val InkMuted = Color(0xFF5C584F)
-val InkHairline = Color(0xFFDCD3C2)
+// Cluedoku-geïnspireerd kleurenpalet: koel lavendel, diepe inktomlijning, koraalrood & goudgeel
+val CluedokuBgTop = Color(0xFFF1ECF9)
+val CluedokuBgBottom = Color(0xFFFAF8FE)
+val CluedokuSurface = Color(0xFFFFFFFF)
+val CluedokuCream = Color(0xFFFBF7EF)
+val CluedokuSurfaceSoft = Color(0xFFEDE6F7)
 
-val CrimsonPrimary = Color(0xFF9E2A2B)
-val CrimsonContainerLight = Color(0xFFF9DEDC)
-val CrimsonOnContainerLight = Color(0xFF410E0B)
+val CluedokuInk = Color(0xFF231E2E)
+val CluedokuInkMuted = Color(0xFF6B647D)
+val CluedokuOutlineHairline = Color(0xFFD9D0E8)
 
-val BrassSecondary = Color(0xFFA8761F)
-val BrassContainerLight = Color(0xFFF6E7C8)
-val BrassOnContainerLight = Color(0xFF382400)
+val CluedokuCoral = Color(0xFFF76E6A)
+val CluedokuCoralDark = Color(0xFFD94F4B)
+val CluedokuCoralContainer = Color(0xFFFFE3E1)
+val CluedokuOnCoralContainer = Color(0xFF541413)
 
-val SageTertiary = Color(0xFF2E6F40)
-val SageContainerLight = Color(0xFFD8F0DC)
-val SageOnContainerLight = Color(0xFF0A3316)
+val CluedokuPlum = Color(0xFF2D243B)
+val CluedokuPlumContainer = Color(0xFFE7DDF5)
 
-// Avondmodus / Noir Archief (rustig en contrastrijk in het donker)
-val NoirBackground = Color(0xFF11100E)
-val NoirSurface = Color(0xFF1B1916)
-val NoirSurfaceHigh = Color(0xFF26231E)
-val IvoryText = Color(0xFFF0EAE0)
-val IvoryMuted = Color(0xFFB3AA9B)
-val NoirHairline = Color(0xFF39342B)
+val CluedokuAmber = Color(0xFFF8D06B)
+val CluedokuAmberBadge = Color(0xFFF3B73F)
+val CluedokuAmberContainer = Color(0xFFFFF2CD)
+val CluedokuOnAmberContainer = Color(0xFF4A3300)
 
-val CrimsonDark = Color(0xFFE87A7A)
-val CrimsonContainerDark = Color(0xFF561B1D)
-val BrassDark = Color(0xFFE3B860)
-val BrassContainerDark = Color(0xFF47320A)
-val SageDark = Color(0xFF79CA8F)
-val SageContainerDark = Color(0xFF174023)
+val CluedokuSage = Color(0xFF2E8B57)
+val CluedokuSageContainer = Color(0xFFD6F5E3)
+val CluedokuOnSageContainer = Color(0xFF0A381F)
 
-// Heldere, frisse Murdoku-kamerkleuren (zoals in de geïllustreerde voorbeelden)
+val CluedokuMaleBlue = Color(0xFF2B84E4)
+val CluedokuFemalePink = Color(0xFFE34B8D)
+
+// Avondmodus / Noir Cluedoku (diep pruim & leisteen met contrastrijke pastelkamers)
+val NoirBackground = Color(0xFF15121E)
+val NoirBackgroundBottom = Color(0xFF1E192B)
+val NoirSurface = Color(0xFF241E33)
+val NoirSurfaceHigh = Color(0xFF302944)
+val IvoryText = Color(0xFFF3EFFB)
+val IvoryMuted = Color(0xFFB5ACC9)
+val NoirHairline = Color(0xFF433A5C)
+
+val CrimsonDark = Color(0xFFFF8682)
+val CrimsonContainerDark = Color(0xFF562328)
+val BrassDark = Color(0xFFF8D06B)
+val BrassContainerDark = Color(0xFF493914)
+val SageDark = Color(0xFF70D89B)
+val SageContainerDark = Color(0xFF18422B)
+
+// Heldere, frisse Cluedoku-kamerkleuren
 val RoomPaletteLight = listOf(
-    Color(0xFFFAD4CA), // Zachte koraal-perzik (Living Room)
-    Color(0xFFC6EAFC), // Helder pastelblauw (Jacuzzi / Serre)
-    Color(0xFFC3EED5), // Frisse mintgroen (Backyard)
-    Color(0xFFFCF0B8), // Zonnig botergeel (Main Bedroom)
-    Color(0xFFE7D7FC), // Zacht lila-lavendel
-    Color(0xFFF9C9DB), // Vrolijk pastelroze (Guest Room)
-    Color(0xFFBBEBE4), // Heldere aqua-tegel
-    Color(0xFFEED5AF)  // Warme honing-zandsteen (Bathroom)
+    Color(0xFFC9DCF2), // Helder hemelsblauw (Wijnkelder / Serre)
+    Color(0xFFD9C9EC), // Zacht lavendel (Salon)
+    Color(0xFFC2E7DC), // Frisse mint-aqua (Slaapkamer)
+    Color(0xFFF3DDB4), // Warm abrikoos-parket (Boudoir / Bibliotheek)
+    Color(0xFFF9D4DC), // Zacht bloesemroze (Keuken)
+    Color(0xFFFDF0B8), // Zonnig botergeel (Logeerkamer)
+    Color(0xFFD2E2F8), // Luchtig ijsblauw (Hal)
+    Color(0xFFD0ECCF)  // Zacht saliegroen (Tuin / Wintertuin)
 )
 
-// Ook in de donkere modus blijven de kamers heldere, zacht gedempte pastels zodat de plattegrond nooit modderig oogt
 val RoomPaletteDark = listOf(
-    Color(0xFFE8BFB5), // Zacht gedempte koraal-perzik
-    Color(0xFFABD4EA), // Helder gedempt pastelblauw
-    Color(0xFFA9DCB9), // Frisse gedempte mint
-    Color(0xFFEBE0A4), // Zacht botergeel
-    Color(0xFFD2C1EA), // Zacht lavendel
-    Color(0xFFE8B7C9), // Pastelroze
-    Color(0xFFA3D8D0), // Zacht aqua
-    Color(0xFFDDC39F)  // Warme honing-zandsteen
+    Color(0xFFA5BEDC),
+    Color(0xFFBAABD4),
+    Color(0xFF9FCEC0),
+    Color(0xFFD8BF92),
+    Color(0xFFE0B4BE),
+    Color(0xFFE3D598),
+    Color(0xFFADC3E0),
+    Color(0xFFAFD1AE)
 )
 
-// Verdachte badge-kleuren (hoog contrast voor letters/initialen)
+// Verdachte badge-kleuren (sprekende ringkleuren rond circulaire portretten)
 val SuspectBadgeColors = listOf(
-    Color(0xFF9E2A2B), // Slachtoffer - Zegelrood
-    Color(0xFF2B598A), // Diepblauw
-    Color(0xFF2E6F40), // Bosgroen
-    Color(0xFF8C5A16), // Oker/Brons
-    Color(0xFF6B3E75), // Pruim
-    Color(0xFF1F6E75), // Petrol
-    Color(0xFFB24C2B), // Terracotta
-    Color(0xFF4B5563)  // Leisteen
+    Color(0xFF5B5670), // Slachtoffer - Leisteen-pruim
+    Color(0xFF2B84E4), // Helder blauw
+    Color(0xFF2E8B57), // Smaragdgroen
+    Color(0xFFD97724), // Warm oranje
+    Color(0xFF9147B3), // Violet
+    Color(0xFF1C97A1), // Turkoois
+    Color(0xFFE04F5F), // Koraalrood
+    Color(0xFF6B5344)  // Kastanje
 )
 
 val SuspectBadgeColorsDark = listOf(
-    Color(0xFFE87A7A), // Slachtoffer - Zacht koraalrood
-    Color(0xFF6EA8E5), // Helder staalblauw
-    Color(0xFF74C98C), // Helder saliegroen
-    Color(0xFFE3B860), // Warm messing
-    Color(0xFFC38CD1), // Zacht lila
-    Color(0xFF5DC4CC), // Helder petrol
-    Color(0xFFE88D6B), // Warm terracotta
-    Color(0xFFA6B0BD)  // Zilvergrijs
+    Color(0xFF8C85A6),
+    Color(0xFF6BB0FF),
+    Color(0xFF67D296),
+    Color(0xFFF4A85B),
+    Color(0xFFC88CE3),
+    Color(0xFF58CED6),
+    Color(0xFFFF8682),
+    Color(0xFFB59684)
 )

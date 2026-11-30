@@ -10,26 +10,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val MurdokuLightColorScheme = lightColorScheme(
-    primary = CrimsonPrimary,
-    onPrimary = ParchmentCard,
-    primaryContainer = CrimsonContainerLight,
-    onPrimaryContainer = CrimsonOnContainerLight,
-    secondary = BrassSecondary,
-    onSecondary = ParchmentCard,
-    secondaryContainer = BrassContainerLight,
-    onSecondaryContainer = BrassOnContainerLight,
-    tertiary = SageTertiary,
-    onTertiary = ParchmentCard,
-    tertiaryContainer = SageContainerLight,
-    onTertiaryContainer = SageOnContainerLight,
-    background = ParchmentLight,
-    onBackground = InkDark,
-    surface = ParchmentCard,
-    onSurface = InkDark,
-    surfaceVariant = ParchmentContainer,
-    onSurfaceVariant = InkMuted,
-    outline = InkHairline,
-    outlineVariant = InkHairline
+    primary = CluedokuCoral,
+    onPrimary = CluedokuSurface,
+    primaryContainer = CluedokuCoralContainer,
+    onPrimaryContainer = CluedokuOnCoralContainer,
+    secondary = CluedokuAmberBadge,
+    onSecondary = CluedokuInk,
+    secondaryContainer = CluedokuAmberContainer,
+    onSecondaryContainer = CluedokuOnAmberContainer,
+    tertiary = CluedokuSage,
+    onTertiary = CluedokuSurface,
+    tertiaryContainer = CluedokuSageContainer,
+    onTertiaryContainer = CluedokuOnSageContainer,
+    background = CluedokuBgTop,
+    onBackground = CluedokuInk,
+    surface = CluedokuSurface,
+    onSurface = CluedokuInk,
+    surfaceVariant = CluedokuSurfaceSoft,
+    onSurfaceVariant = CluedokuInkMuted,
+    outline = CluedokuInk,
+    outlineVariant = CluedokuOutlineHairline
 )
 
 private val MurdokuDarkColorScheme = darkColorScheme(
@@ -56,9 +56,9 @@ private val MurdokuDarkColorScheme = darkColorScheme(
 )
 
 val MurdokuShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(24.dp)
 )
 

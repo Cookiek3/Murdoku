@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -61,6 +62,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -90,7 +92,16 @@ import com.example.model.PuzzleSummary
 import com.example.ui.DailyPuzzleUiState
 import com.example.ui.LibraryUiState
 import com.example.ui.StatusFilter
+import com.example.ui.components.CluedokuComicCard
 import com.example.ui.components.PersonPortraitAvatar
+import com.example.ui.components.cluedokuBackdropBrush
+import com.example.ui.components.cluedokuBorderColor
+import com.example.ui.components.cluedokuInkColor
+import com.example.ui.theme.CluedokuAmber
+import com.example.ui.theme.CluedokuCoral
+import com.example.ui.theme.CluedokuCream
+import com.example.ui.theme.CluedokuInk
+import com.example.ui.theme.FredokaFamily
 import com.example.ui.theme.JetBrainsMonoFamily
 
 @Composable
@@ -129,7 +140,7 @@ fun LibraryScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(cluedokuBackdropBrush(darkTheme))
     ) {
         val isWideTablet = maxWidth >= 720.dp
         val columns = when {
@@ -175,6 +186,7 @@ fun LibraryScreen(
                         Box(modifier = Modifier.weight(1f)) {
                             DailyPuzzleCard(
                                 dailyState = dailyPuzzleState,
+                                darkTheme = darkTheme,
                                 onPlay = { onOpenDailyPuzzle(dailyPuzzleState.info.puzzleNumber) },
                                 onExportPdf = { onExportSinglePdf(dailyPuzzleState.info.puzzleNumber) }
                             )
@@ -185,6 +197,7 @@ fun LibraryScreen(
                                 vaultStatus = vaultStatus,
                                 isDeviceOnline = isDeviceOnline,
                                 offlineTravelMode = offlineTravelMode,
+                                darkTheme = darkTheme,
                                 onOpenNewPuzzle = { showNewPuzzleDialog = true },
                                 onOpenBundlePdf = { showBundleDialog = true }
                             )
@@ -196,6 +209,7 @@ fun LibraryScreen(
                 item(span = { GridItemSpan(columns) }) {
                     DailyPuzzleCard(
                         dailyState = dailyPuzzleState,
+                        darkTheme = darkTheme,
                         onPlay = { onOpenDailyPuzzle(dailyPuzzleState.info.puzzleNumber) },
                         onExportPdf = { onExportSinglePdf(dailyPuzzleState.info.puzzleNumber) }
                     )
@@ -208,6 +222,7 @@ fun LibraryScreen(
                         vaultStatus = vaultStatus,
                         isDeviceOnline = isDeviceOnline,
                         offlineTravelMode = offlineTravelMode,
+                        darkTheme = darkTheme,
                         onOpenNewPuzzle = { showNewPuzzleDialog = true },
                         onOpenBundlePdf = { showBundleDialog = true }
                     )
@@ -232,6 +247,12 @@ fun LibraryScreen(
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                        unfocusedContainerColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                        focusedBorderColor = cluedokuBorderColor(darkTheme),
+                        unfocusedBorderColor = cluedokuBorderColor(darkTheme).copy(alpha = 0.7f)
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("search_puzzles_input")
@@ -294,8 +315,11 @@ fun LibraryScreen(
 
             if (libraryState.summaries.isEmpty()) {
                 item(span = { GridItemSpan(columns) }) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    CluedokuComicCard(
+                        cornerRadius = 16.dp,
+                        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                        borderColor = cluedokuBorderColor(darkTheme),
+                        shadowColor = cluedokuInkColor(darkTheme),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -313,6 +337,7 @@ fun LibraryScreen(
                             )
                             Text(
                                 text = "Geen zaken gevonden",
+                                fontFamily = FredokaFamily,
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
@@ -330,6 +355,7 @@ fun LibraryScreen(
                 ) { summary ->
                     PuzzleSummaryCard(
                         summary = summary,
+                        darkTheme = darkTheme,
                         onOpen = { onOpenPuzzle(summary.puzzleNumber) },
                         onExportPdf = { onExportSinglePdf(summary.puzzleNumber) }
                     )
@@ -376,6 +402,7 @@ fun LibraryScreen(
 @Composable
 private fun DailyPuzzleCard(
     dailyState: DailyPuzzleUiState,
+    darkTheme: Boolean,
     onPlay: () -> Unit,
     onExportPdf: () -> Unit
 ) {
@@ -384,14 +411,14 @@ private fun DailyPuzzleCard(
     val difficulty = summary?.difficulty ?: DutchMysteryContent.difficultyForPuzzleNumber(puzzleNumber)
     val title = summary?.titleNl ?: "Zaak #$puzzleNumber"
 
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    CluedokuComicCard(
+        cornerRadius = 18.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else CluedokuCream,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        onClick = onPlay,
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onPlay)
             .testTag("daily_puzzle_card")
     ) {
         Column(
@@ -410,7 +437,7 @@ private fun DailyPuzzleCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = CluedokuAmber,
                         shape = RoundedCornerShape(999.dp)
                     ) {
                         Row(
@@ -421,13 +448,13 @@ private fun DailyPuzzleCard(
                             Icon(
                                 imageVector = Icons.Rounded.Today,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = CluedokuInk,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = "DAGELIJKSE PUZZEL",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = CluedokuInk
                             )
                         }
                     }
@@ -498,6 +525,7 @@ private fun DailyPuzzleCard(
                     }
                     Text(
                         text = title,
+                        fontFamily = FredokaFamily,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -537,6 +565,11 @@ private fun DailyPuzzleCard(
                     }
                     Button(
                         onClick = onPlay,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CluedokuCoral,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.testTag("daily_puzzle_play_button")
                     ) {
                         Icon(
@@ -546,11 +579,12 @@ private fun DailyPuzzleCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            when {
+                            text = when {
                                 dailyState.isSolvedToday -> "Bekijk"
                                 summary?.hasProgress == true -> "Verder"
                                 else -> "Speel"
-                            }
+                            },
+                            fontFamily = FredokaFamily
                         )
                     }
                 }
@@ -572,15 +606,14 @@ private fun DetectiveProfileBar(
     onToggleDarkMode: () -> Unit,
     onToggleSoundEffects: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+    CluedokuComicCard(
+        cornerRadius = 14.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        onClick = onEditProfile,
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onEditProfile)
             .testTag("detective_profile_bar")
     ) {
         Row(
@@ -609,6 +642,7 @@ private fun DetectiveProfileBar(
                     ) {
                         Text(
                             text = detectiveName,
+                            fontFamily = FredokaFamily,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -742,15 +776,16 @@ private fun DossierHeroCard(
     vaultStatus: OfflineVaultStatus,
     isDeviceOnline: Boolean,
     offlineTravelMode: Boolean,
+    darkTheme: Boolean,
     onOpenNewPuzzle: () -> Unit,
     onOpenBundlePdf: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+    CluedokuComicCard(
+        cornerRadius = 18.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column {
             Box(
@@ -833,6 +868,7 @@ private fun DossierHeroCard(
                     Column {
                         Text(
                             text = "Murdoku Dossier",
+                            fontFamily = FredokaFamily,
                             style = MaterialTheme.typography.headlineMedium,
                             color = Color(0xFFFAF6EE)
                         )
@@ -873,6 +909,11 @@ private fun DossierHeroCard(
             ) {
                 Button(
                     onClick = onOpenNewPuzzle,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CluedokuCoral,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -880,10 +921,11 @@ private fun DossierHeroCard(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Nieuwe puzzel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text("Nieuwe puzzel", fontFamily = FredokaFamily, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onOpenBundlePdf,
+                    shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -891,7 +933,7 @@ private fun DossierHeroCard(
                 ) {
                     Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("PDF Bundel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text("PDF Bundel", fontFamily = FredokaFamily, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -901,6 +943,7 @@ private fun DossierHeroCard(
 @Composable
 private fun PuzzleSummaryCard(
     summary: PuzzleSummary,
+    darkTheme: Boolean,
     onOpen: () -> Unit,
     onExportPdf: () -> Unit
 ) {
@@ -917,14 +960,14 @@ private fun PuzzleSummaryCard(
         Difficulty.EXPERT -> MaterialTheme.colorScheme.onPrimaryContainer
     }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    CluedokuComicCard(
+        cornerRadius = 14.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen)
             .testTag("puzzle_card_${summary.puzzleNumber}")
     ) {
         Row(
@@ -972,6 +1015,7 @@ private fun PuzzleSummaryCard(
 
                 Text(
                     text = summary.titleNl,
+                    fontFamily = FredokaFamily,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

@@ -81,12 +81,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.PuzzleDefinition
 import com.example.pdf.MurdokuPdfExporter
+import com.example.ui.components.CluedokuComicCard
+import com.example.ui.components.CluedokuComicSurface
+import com.example.ui.components.cluedokuBorderColor
+import com.example.ui.components.cluedokuInkColor
 import com.example.ui.screens.InteractiveTutorialScreen
 import com.example.ui.screens.LaytonIntroScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.PuzzleScreen
 import com.example.ui.screens.RulesAndOfflineScreen
 import com.example.ui.screens.StatsScreen
+import com.example.ui.theme.CluedokuAmber
+import com.example.ui.theme.CluedokuCoral
+import com.example.ui.theme.CluedokuCream
+import com.example.ui.theme.CluedokuInk
+import com.example.ui.theme.FredokaFamily
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.MurdokuTheme
 import kotlinx.coroutines.launch
@@ -261,7 +270,14 @@ fun MurdokuApp(
                         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                         bottomBar = {
                             if (!useRail) {
-                                NavigationBar {
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    tonalElevation = 0.dp,
+                                    modifier = Modifier.border(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                ) {
                                     NavigationBarItem(
                                         selected = currentTab == AppTab.ZAKEN,
                                         onClick = { requestLeaveGame(AppTab.ZAKEN) },
@@ -432,6 +448,13 @@ fun MurdokuApp(
                                 },
                                 onPrintDirect = { def ->
                                     exportPuzzlesAsPdf(listOf(def), printDirectly = true)
+                                },
+                                onPauseTimer = viewModel::pauseTimer,
+                                onResumeTimer = viewModel::resumeTimerIfActive,
+                                onOpenPauseOverlay = {
+                                    viewModel.pauseTimer()
+                                    pendingLeaveTab = AppTab.ZAKEN
+                                    showPauseOverlay = true
                                 }
                             )
                         }
@@ -479,7 +502,7 @@ fun MurdokuApp(
                 }
             }
 
-                    // Overlay-pauzemenu bij het verlaten van het spelscherm
+                    // Overlay-pauzemenu bij het verlaten van het spelscherm of via pauzeknop
                     AnimatedVisibility(
                         visible = showPauseOverlay && currentTab == AppTab.SPELEN,
                         enter = fadeIn() + scaleIn(initialScale = 0.94f),
@@ -489,6 +512,7 @@ fun MurdokuApp(
                             puzzleNumber = activeState.puzzle?.puzzleNumber,
                             puzzleTitle = activeState.puzzle?.titleNl.orEmpty(),
                             elapsedSeconds = activeState.progress?.elapsedSeconds ?: 0,
+                            darkTheme = darkTheme,
                             onResume = {
                                 viewModel.playUiTick()
                                 showPauseOverlay = false
@@ -518,6 +542,7 @@ private fun PauseMenuOverlay(
     puzzleNumber: Int?,
     puzzleTitle: String,
     elapsedSeconds: Int,
+    darkTheme: Boolean,
     onResume: () -> Unit,
     onRestartPuzzle: () -> Unit,
     onReturnToMap: () -> Unit
@@ -525,11 +550,14 @@ private fun PauseMenuOverlay(
     val mins = elapsedSeconds / 60
     val secs = elapsedSeconds % 60
     val formattedTime = "%02d:%02d".format(mins, secs)
+    val cardBg = if (darkTheme) Color(0xFF262036) else CluedokuCream
+    val borderCol = cluedokuBorderColor(darkTheme)
+    val shadowCol = cluedokuInkColor(darkTheme)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.64f))
+            .background(Color(0x6B2C243D))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -538,135 +566,188 @@ private fun PauseMenuOverlay(
             .testTag("pause_menu_overlay"),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            shadowElevation = 14.dp,
+        CluedokuComicCard(
             modifier = Modifier
                 .padding(24.dp)
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
-                )
+                ),
+            fillWidth = true,
+            cornerRadius = 24.dp,
+            borderWidth = 2.5.dp,
+            shadowOffsetX = 3.dp,
+            shadowOffsetY = 5.dp,
+            backgroundColor = cardBg,
+            borderColor = borderCol,
+            shadowColor = shadowCol
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Pause,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .background(CluedokuCoral)
+                )
 
                 Column(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Spel gepauzeerd",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    if (puzzleNumber != null) {
-                        Text(
-                            text = "Zaak #$puzzleNumber • $puzzleTitle",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(999.dp)
+                        shape = CircleShape,
+                        color = CluedokuAmber,
+                        modifier = Modifier
+                            .size(54.dp)
+                            .border(2.dp, borderCol, CircleShape)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.Timer,
+                                imageVector = Icons.Rounded.Pause,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = formattedTime,
-                                fontFamily = JetBrainsMonoFamily,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = CluedokuInk,
+                                modifier = Modifier.size(28.dp)
                             )
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Spel gepauzeerd",
+                            fontFamily = FredokaFamily,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        if (puzzleNumber != null) {
+                            Text(
+                                text = "Zaak #$puzzleNumber · $puzzleTitle",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.border(1.2.dp, borderCol, RoundedCornerShape(999.dp))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Timer,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = formattedTime,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
 
-                Button(
-                    onClick = onResume,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("pause_resume_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Hervatten", fontWeight = FontWeight.SemiBold)
-                }
+                    Spacer(modifier = Modifier.height(2.dp))
 
-                FilledTonalButton(
-                    onClick = onRestartPuzzle,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("pause_restart_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Puzzel herstarten", fontWeight = FontWeight.SemiBold)
-                }
+                    CluedokuComicSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("pause_resume_button"),
+                        cornerRadius = 14.dp,
+                        borderWidth = 2.dp,
+                        shadowOffsetX = 2.dp,
+                        shadowOffsetY = 3.dp,
+                        backgroundColor = CluedokuCoral,
+                        borderColor = borderCol,
+                        shadowColor = shadowCol,
+                        onClick = onResume
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Hervatten", fontFamily = FredokaFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
 
-                OutlinedButton(
-                    onClick = onReturnToMap,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("pause_return_to_map_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
-                        contentDescription = null,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Terug naar overzicht", fontWeight = FontWeight.SemiBold)
+                    CluedokuComicSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("pause_restart_button"),
+                        cornerRadius = 14.dp,
+                        borderWidth = 1.75.dp,
+                        shadowOffsetX = 1.5.dp,
+                        shadowOffsetY = 2.5.dp,
+                        backgroundColor = CluedokuAmber,
+                        borderColor = borderCol,
+                        shadowColor = shadowCol,
+                        onClick = onRestartPuzzle
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CluedokuInk, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Puzzel herstarten", fontFamily = FredokaFamily, fontWeight = FontWeight.Bold, color = CluedokuInk)
+                        }
+                    }
+
+                    CluedokuComicSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("pause_return_to_map_button"),
+                        cornerRadius = 14.dp,
+                        borderWidth = 1.75.dp,
+                        shadowOffsetX = 1.5.dp,
+                        shadowOffsetY = 2.5.dp,
+                        backgroundColor = MaterialTheme.colorScheme.surface,
+                        borderColor = borderCol,
+                        shadowColor = shadowCol,
+                        onClick = onReturnToMap
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ExitToApp,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Terug naar overzicht",
+                                fontFamily = FredokaFamily,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
         }

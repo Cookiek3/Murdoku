@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,8 +34,8 @@ import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Weekend
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +57,13 @@ import com.example.BuildConfig
 import com.example.data.OfflineVaultStatus
 import com.example.data.UserSettings
 import com.example.model.Difficulty
+import com.example.ui.components.CluedokuComicCard
+import com.example.ui.components.cluedokuBackdropBrush
+import com.example.ui.components.cluedokuBorderColor
+import com.example.ui.components.cluedokuInkColor
+import com.example.ui.theme.CluedokuCoral
+import com.example.ui.theme.CluedokuCream
+import com.example.ui.theme.FredokaFamily
 import com.example.ui.theme.JetBrainsMonoFamily
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -75,10 +83,15 @@ fun RulesAndOfflineScreen(
     onStartTutorial: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isDark = if (settings.followSystemTheme) isSystemInDarkTheme() else settings.darkTheme
+    val cardBorder = cluedokuBorderColor(isDark)
+    val cardShadow = cluedokuInkColor(isDark)
+    val cardBg = if (isDark) MaterialTheme.colorScheme.surface else Color.White
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(cluedokuBackdropBrush(isDark))
     ) {
         val isWideTablet = maxWidth >= 760.dp
 
@@ -95,17 +108,18 @@ fun RulesAndOfflineScreen(
             ) {
                 Text(
                     text = "Spelregels & Offline Kluis",
+                    fontFamily = FredokaFamily,
                     style = MaterialTheme.typography.headlineMedium
                 )
 
                 val offlineStatusCard: @Composable () -> Unit = {
             // Offline Status & Kluis
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            CluedokuComicCard(
+                cornerRadius = 16.dp,
+                backgroundColor = cardBg,
+                borderColor = cardBorder,
+                shadowColor = cardShadow,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -172,12 +186,12 @@ fun RulesAndOfflineScreen(
 
             val pdfExportCard: @Composable () -> Unit = {
             // PDF & Print Opties
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            CluedokuComicCard(
+                cornerRadius = 16.dp,
+                backgroundColor = cardBg,
+                borderColor = cardBorder,
+                shadowColor = cardShadow,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -243,12 +257,12 @@ fun RulesAndOfflineScreen(
 
             val preferencesCard: @Composable () -> Unit = {
             // Voorkeuren (Thema & Hulpmiddelen)
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            CluedokuComicCard(
+                cornerRadius = 16.dp,
+                backgroundColor = cardBg,
+                borderColor = cardBorder,
+                shadowColor = cardShadow,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -259,7 +273,7 @@ fun RulesAndOfflineScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Rounded.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Text("Weergave & Spelhulp", style = MaterialTheme.typography.titleMedium)
+                        Text("Weergave & Spelhulp", fontFamily = FredokaFamily, style = MaterialTheme.typography.titleMedium)
                     }
 
                     FlowRow(
@@ -274,7 +288,7 @@ fun RulesAndOfflineScreen(
                         FilterChip(
                             selected = !settings.followSystemTheme && !settings.darkTheme,
                             onClick = { onSetThemeMode(false, false) },
-                            label = { Text("Perkament (Licht)") }
+                            label = { Text("Cluedoku (Licht)") }
                         )
                         FilterChip(
                             selected = !settings.followSystemTheme && settings.darkTheme,
@@ -352,12 +366,12 @@ fun RulesAndOfflineScreen(
 
             val rulesCard: @Composable () -> Unit = {
             // Nederlandse Spelregels
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            CluedokuComicCard(
+                cornerRadius = 16.dp,
+                backgroundColor = if (isDark) MaterialTheme.colorScheme.surface else CluedokuCream,
+                borderColor = cardBorder,
+                shadowColor = cardShadow,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -368,7 +382,7 @@ fun RulesAndOfflineScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("Hoe speel je Murdoku?", style = MaterialTheme.typography.titleMedium)
+                        Text("Hoe speel je Murdoku?", fontFamily = FredokaFamily, style = MaterialTheme.typography.titleMedium)
                     }
 
                     RuleRow(
@@ -415,10 +429,16 @@ fun RulesAndOfflineScreen(
                         }
                     }
 
-                    OutlinedButton(
+                    Button(
                         onClick = onStartTutorial,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CluedokuCoral,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(48.dp)
                             .testTag("start_tutorial_button")
                     ) {
                         Icon(
@@ -427,7 +447,7 @@ fun RulesAndOfflineScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Interactieve tutorial starten")
+                        Text("Interactieve tutorial starten", fontFamily = FredokaFamily)
                     }
                 }
             }
@@ -458,12 +478,13 @@ fun RulesAndOfflineScreen(
             }
 
             // Over Murdoku NL & maker
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            CluedokuComicCard(
+                cornerRadius = 16.dp,
+                backgroundColor = cardBg,
+                borderColor = cardBorder,
+                shadowColor = cardShadow,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                     .testTag("created_by_card")
             ) {
                 Row(

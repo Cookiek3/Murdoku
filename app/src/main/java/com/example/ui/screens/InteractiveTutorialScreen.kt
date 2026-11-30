@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -66,11 +67,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -86,12 +89,23 @@ import com.example.engine.DutchMysteryContent
 import com.example.model.CellCoord
 import com.example.model.FurnitureType
 import com.example.model.PersonGender
+import com.example.ui.components.CluedokuBoardToken
+import com.example.ui.components.CluedokuComicCard
+import com.example.ui.components.CluedokuSuspectToken
 import com.example.ui.components.FurnitureGraphic
 import com.example.ui.components.PersonPortraitAvatar
-import com.example.ui.components.PolaroidPortraitToken
 import com.example.ui.components.RoomFloorStyle
+import com.example.ui.components.cluedokuBackdropBrush
+import com.example.ui.components.cluedokuBorderColor
+import com.example.ui.components.cluedokuInkColor
 import com.example.ui.components.drawCleanMurdokuFloorCell
 import com.example.ui.components.drawWallWindowCapsule
+import com.example.ui.theme.CluedokuAmber
+import com.example.ui.theme.CluedokuCoral
+import com.example.ui.theme.CluedokuCream
+import com.example.ui.theme.CluedokuInk
+import com.example.ui.theme.CluedokuSage
+import com.example.ui.theme.FredokaFamily
 import com.example.ui.theme.RoomPaletteDark
 import com.example.ui.theme.RoomPaletteLight
 import com.example.ui.theme.SuspectBadgeColors
@@ -182,7 +196,7 @@ private val tutorialFloorStyles = listOf(
     RoomFloorStyle.CONSERVATORY_MOSAIC,
     RoomFloorStyle.MARBLE_CHECKER
 )
-private val tutorialPaletteIndices = listOf(0, 3, 2, 5) // Perzik, Botergeel, Mint, Pastelroze
+private val tutorialPaletteIndices = listOf(3, 1, 0, 2) // Warm abrikoos, Lavendel, Hemelsblauw, Mint-aqua
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -273,10 +287,13 @@ fun InteractiveTutorialScreen(
         tutorialPersons.firstOrNull { it.index == idx }
     }
 
-    Surface(
-        color = MaterialTheme.colorScheme.background,
+    val cardBorder = cluedokuBorderColor(darkTheme)
+    val cardShadow = cluedokuInkColor(darkTheme)
+
+    Box(
         modifier = modifier
             .fillMaxSize()
+            .background(cluedokuBackdropBrush(darkTheme))
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         BoxWithConstraints(
@@ -320,6 +337,7 @@ fun InteractiveTutorialScreen(
                         Column {
                             Text(
                                 text = "Detectivetraining",
+                                fontFamily = FredokaFamily,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -338,19 +356,25 @@ fun InteractiveTutorialScreen(
                         },
                         modifier = Modifier.testTag("tutorial_skip_button")
                     ) {
-                        Text("Overslaan")
+                        Text("Overslaan", fontFamily = FredokaFamily)
                     }
                 }
 
                 LinearProgressIndicator(
                     progress = { (stepIndex + 1) / 5f },
-                    modifier = Modifier.fillMaxWidth()
+                    color = CluedokuCoral,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(4.dp))
                 )
 
                 // Instructiekaart per stap
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                CluedokuComicCard(
+                    cornerRadius = 16.dp,
+                    backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else CluedokuCream,
+                    borderColor = cardBorder,
+                    shadowColor = cardShadow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     AnimatedContent(targetState = stepIndex, label = "tutorial_step_card") { step ->
@@ -410,20 +434,21 @@ fun InteractiveTutorialScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.TouchApp,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    tint = CluedokuCoral,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = title,
+                                    fontFamily = FredokaFamily,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Text(
                                 text = body,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -450,21 +475,22 @@ fun InteractiveTutorialScreen(
                     }
                 }
 
-                // 4x4 Oefenplattegrond in exact dezelfde frisse Murdoku-stijl als het echte spel
-                val boardCardBg = if (darkTheme) Color(0xFF221F1B) else Color(0xFFFFFCF6)
-                val wallInk = Color(0xFF1A1714)
-                val wallTrim = Color(0xFF3F3830)
-                val thinGridColor = Color(0x421D1A16)
+                // 4x4 Oefenplattegrond in exact dezelfde frisse Cluedoku-stijl als het echte spel
+                val boardCardBg = if (darkTheme) Color(0xFF221D30) else Color.White
+                val wallInk = CluedokuInk
+                val wallTrim = Color(0xFF473E59)
+                val thinGridColor = Color(0x36231E2E)
 
                 val tutorialBoardBlock: @Composable () -> Unit = {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = boardCardBg,
-                    tonalElevation = 2.dp,
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+                CluedokuComicCard(
+                    cornerRadius = 18.dp,
+                    borderWidth = 2.dp,
+                    shadowOffsetX = 2.dp,
+                    shadowOffsetY = 3.dp,
+                    backgroundColor = boardCardBg,
+                    borderColor = cardBorder,
+                    shadowColor = cardShadow,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     BoxWithConstraints(
                         modifier = Modifier
@@ -488,6 +514,7 @@ fun InteractiveTutorialScreen(
                                 for (c in 0 until 4) {
                                     Text(
                                         text = ('A' + c).toString(),
+                                        fontFamily = FredokaFamily,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
@@ -512,6 +539,7 @@ fun InteractiveTutorialScreen(
                                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                             Text(
                                                 text = (r + 1).toString(),
+                                                fontFamily = FredokaFamily,
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -690,32 +718,22 @@ fun InteractiveTutorialScreen(
                                                             }
                                                         } else if (placedIdx != null) {
                                                             val p = tutorialPersons.first { it.index == placedIdx }
-                                                            PolaroidPortraitToken(
+                                                            CluedokuBoardToken(
                                                                 name = p.name,
                                                                 avatarId = p.avatarId,
                                                                 gender = p.gender,
                                                                 accentColor = suspectColors[p.colorIndex % suspectColors.size],
                                                                 isVictim = p.isVictim,
                                                                 darkTheme = darkTheme,
-                                                                tiltDegrees = if (placedIdx % 2 == 0) -3f else 3f,
-                                                                avatarSize = 28.dp,
-                                                                modifier = Modifier.width(42.dp)
+                                                                avatarSize = 28.dp
                                                             )
                                                         } else if (isCrossed) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(22.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(Color(0xB8FFFDF8)),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Rounded.Close,
-                                                                    contentDescription = "Uitgesloten",
-                                                                    tint = Color(0xFF2B2722),
-                                                                    modifier = Modifier.size(15.dp)
-                                                                )
-                                                            }
+                                                            Icon(
+                                                                imageVector = Icons.Rounded.Close,
+                                                                contentDescription = "Uitgesloten",
+                                                                tint = CluedokuInk,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
                                                         }
                                                     }
                                                 }
@@ -723,7 +741,7 @@ fun InteractiveTutorialScreen(
                                         }
                                     }
 
-                                    // 3) Voorgrondlaag: rasterlijnen, muren & buitenramen
+                                    // 3) Voorgrondlaag: rasterlijnen, afgeronde Cluedoku-muren & buitenramen
                                     Canvas(modifier = Modifier.fillMaxSize()) {
                                         val pad = wallInset.toPx()
                                         val gridW = size.width - pad * 2f
@@ -737,10 +755,16 @@ fun InteractiveTutorialScreen(
                                             drawLine(thinGridColor, Offset(pad, pad + i * cell), Offset(pad + gridW, pad + i * cell), thinPx)
                                         }
 
-                                        // Muren
-                                        drawRect(wallInk, topLeft = Offset(pad, pad), size = Size(gridW, gridW), style = Stroke(wallPx))
-                                        drawLine(wallInk, Offset(pad + cell * 2, pad), Offset(pad + cell * 2, pad + gridW), wallPx)
-                                        drawLine(wallInk, Offset(pad, pad + cell * 2), Offset(pad + gridW, pad + cell * 2), wallPx)
+                                        // Muren (afgerond Cluedoku-kader)
+                                        drawRoundRect(
+                                            color = wallInk,
+                                            topLeft = Offset(pad, pad),
+                                            size = Size(gridW, gridW),
+                                            cornerRadius = CornerRadius(10f, 10f),
+                                            style = Stroke(width = wallPx, join = StrokeJoin.Round)
+                                        )
+                                        drawLine(wallInk, Offset(pad + cell * 2, pad), Offset(pad + cell * 2, pad + gridW), wallPx, cap = StrokeCap.Round)
+                                        drawLine(wallInk, Offset(pad, pad + cell * 2), Offset(pad + gridW, pad + cell * 2), wallPx, cap = StrokeCap.Round)
                                         drawLine(wallTrim, Offset(pad + cell * 2, pad), Offset(pad + cell * 2, pad + gridW), trimPx)
                                         drawLine(wallTrim, Offset(pad, pad + cell * 2), Offset(pad + gridW, pad + cell * 2), trimPx)
 
@@ -760,17 +784,18 @@ fun InteractiveTutorialScreen(
                                             tutorialRoomNames.forEach { label ->
                                                 Box(
                                                     modifier = Modifier
-                                                        .background(Color(0xFFFCF9F2), RoundedCornerShape(999.dp))
-                                                        .border(1.1.dp, wallInk, RoundedCornerShape(999.dp))
-                                                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                                                        .background(Color.White, RoundedCornerShape(999.dp))
+                                                        .border(1.3.dp, wallInk, RoundedCornerShape(999.dp))
+                                                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
                                                 ) {
                                                     Text(
                                                         text = label,
-                                                        fontSize = 7.4.sp,
+                                                        fontFamily = FredokaFamily,
+                                                        fontSize = 7.6.sp,
                                                         lineHeight = 9.sp,
-                                                        letterSpacing = 0.35.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        color = Color(0xFF1B1814),
+                                                        letterSpacing = 0.45.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = wallInk,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
@@ -833,21 +858,21 @@ fun InteractiveTutorialScreen(
                         val isInspecting = inspectedPersonIndex == person.index
                         val badgeColor = suspectColors[person.colorIndex % suspectColors.size]
                         val borderColor = when {
-                            isInspecting -> MaterialTheme.colorScheme.primary
-                            isActiveTarget -> Color(0xFFF2B649).copy(alpha = pulseAlpha)
-                            else -> MaterialTheme.colorScheme.outlineVariant
+                            isInspecting -> CluedokuCoral
+                            isActiveTarget -> CluedokuAmber.copy(alpha = pulseAlpha)
+                            else -> cardBorder.copy(alpha = 0.7f)
                         }
 
                         Surface(
-                            color = if (isInspecting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(12.dp),
+                            color = if (isInspecting) MaterialTheme.colorScheme.primaryContainer else if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                            shape = RoundedCornerShape(14.dp),
                             modifier = itemMod
                                 .border(
-                                    width = if (isInspecting || isActiveTarget) 2.dp else 1.dp,
+                                    width = if (isInspecting || isActiveTarget) 2.2.dp else 1.5.dp,
                                     color = borderColor,
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(14.dp)
                                 )
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     onPlayTick()
                                     infoMessage = null
@@ -857,20 +882,21 @@ fun InteractiveTutorialScreen(
                                 .testTag("tutorial_profile_${person.name.lowercase()}")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                PolaroidPortraitToken(
+                                CluedokuSuspectToken(
                                     name = person.name,
                                     avatarId = person.avatarId,
                                     gender = person.gender,
-                                    accentColor = badgeColor,
+                                    ringColor = badgeColor,
+                                    badgeLetter = if (person.isVictim) "V" else person.name.first().uppercase(),
                                     isVictim = person.isVictim,
+                                    isSelected = isInspecting,
+                                    isPlaced = isPlaced,
                                     darkTheme = darkTheme,
-                                    tiltDegrees = if (person.index % 2 == 0) -2.4f else 2.4f,
-                                    avatarSize = 28.dp,
-                                    modifier = Modifier.width(46.dp)
+                                    avatarSize = 40.dp
                                 )
                                 Column {
                                     Row(
@@ -879,8 +905,9 @@ fun InteractiveTutorialScreen(
                                     ) {
                                         Text(
                                             text = person.role,
+                                            fontFamily = FredokaFamily,
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -888,15 +915,15 @@ fun InteractiveTutorialScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.CheckCircle,
                                                 contentDescription = "Geplaatst",
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(13.dp)
+                                                tint = CluedokuSage,
+                                                modifier = Modifier.size(14.dp)
                                             )
                                         }
                                     }
                                     Text(
                                         text = "1 aanwijzing",
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontSize = 10.sp,
+                                        fontSize = 10.5.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
@@ -932,20 +959,22 @@ fun InteractiveTutorialScreen(
 
                 // Aanwijzingenslot onder de profielenstrip (net als in PuzzleScreen!)
                 if (inspectedPerson == null) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(12.dp),
+                    CluedokuComicCard(
+                        cornerRadius = 14.dp,
+                        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                        borderColor = cardBorder,
+                        shadowColor = cardShadow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.TouchApp,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = CluedokuCoral,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
@@ -957,12 +986,13 @@ fun InteractiveTutorialScreen(
                     }
                 } else {
                     val badgeColor = suspectColors[inspectedPerson.colorIndex % suspectColors.size]
-                    Card(
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    CluedokuComicCard(
+                        cornerRadius = 14.dp,
+                        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                        borderColor = cardBorder,
+                        shadowColor = cardShadow,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                             .testTag("tutorial_profile_clue_card")
                     ) {
                         Column(
@@ -983,6 +1013,7 @@ fun InteractiveTutorialScreen(
                                 )
                                 Text(
                                     text = "Aanwijzing • ${inspectedPerson.name} (${inspectedPerson.role})",
+                                    fontFamily = FredokaFamily,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -998,12 +1029,12 @@ fun InteractiveTutorialScreen(
 
                 // Stap 5: Verdachte aanwijzen als dader
                 AnimatedVisibility(visible = stepIndex == 4 && !isSolved) {
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                    CluedokuComicCard(
+                        cornerRadius = 16.dp,
+                        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+                        borderColor = cardBorder,
+                        shadowColor = cardShadow,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -1016,10 +1047,11 @@ fun InteractiveTutorialScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Gavel,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = CluedokuCoral
                                 )
                                 Text(
                                     text = "Wie staat diagonaal naast Bas (B2)?",
+                                    fontFamily = FredokaFamily,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1036,8 +1068,8 @@ fun InteractiveTutorialScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .border(
-                                                width = if (chosen) 2.dp else 1.dp,
-                                                color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                                width = if (chosen) 2.dp else 1.2.dp,
+                                                color = if (chosen) CluedokuCoral else cardBorder.copy(alpha = 0.6f),
                                                 shape = RoundedCornerShape(12.dp)
                                             )
                                             .clip(RoundedCornerShape(12.dp))
@@ -1060,14 +1092,15 @@ fun InteractiveTutorialScreen(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            PolaroidPortraitToken(
+                                            CluedokuSuspectToken(
                                                 name = suspect.name,
                                                 avatarId = suspect.avatarId,
                                                 gender = suspect.gender,
-                                                accentColor = suspectColors[suspect.colorIndex % suspectColors.size],
+                                                ringColor = suspectColors[suspect.colorIndex % suspectColors.size],
+                                                badgeLetter = suspect.name.first().uppercase(),
+                                                isSelected = chosen,
                                                 darkTheme = darkTheme,
-                                                avatarSize = 26.dp,
-                                                modifier = Modifier.width(44.dp)
+                                                avatarSize = 42.dp
                                             )
                                             Text(
                                                 text = suspect.role,
@@ -1147,22 +1180,32 @@ fun InteractiveTutorialScreen(
                                 inspectedPersonIndex = null
                             },
                             enabled = isCurrentStepComplete,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CluedokuCoral,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .height(48.dp)
                                 .testTag("tutorial_next_button")
                         ) {
-                            Text(if (isCurrentStepComplete) "Volgende stap" else "Voltooi deze stap")
+                            Text(if (isCurrentStepComplete) "Volgende stap" else "Voltooi deze stap", fontFamily = FredokaFamily)
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
                     } else if (isSolved) {
                         Button(
                             onClick = onCompleteTutorial,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CluedokuCoral,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .height(48.dp)
                                 .testTag("tutorial_finish_button")
                         ) {
-                            Text("Start met spelen")
+                            Text("Start met spelen", fontFamily = FredokaFamily)
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                         }

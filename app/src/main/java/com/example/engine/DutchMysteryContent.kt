@@ -212,6 +212,30 @@ object DutchMysteryContent {
         return result
     }
 
+    private val atmosphericQuoteTemplates = listOf(
+        "Het raam is verzegeld, de lak nog warm. Wie wilde er zo graag iets binnenhouden?",
+        "De klok sloeg twaalf, de kaarsen gingen uit. Wie verliet de kamer net iets te laat?",
+        "Een omgestoten glas, een sleutel op de vloer. Niemand zegt een woord, maar het huis onthoudt alles.",
+        "De regen tikt zacht tegen de ruiten. Onder de gasten schuilt één leugen te veel.",
+        "De open haard smeult nog na. Wie stond er in de schaduw toen het licht uitviel?",
+        "Een brief zonder handtekening, een deur op een kier. Elke stap op het parket laat een spoor na.",
+        "De muziek stopte plotseling halverwege de wals. Slechts één persoon kent de echte reden.",
+        "Het portret kijkt zwijgend toe vanuit de hoek. Kijk goed naar wie waar stond."
+    )
+
+    fun extractLocationName(titleNl: String): String {
+        val prefixes = listOf("in ", "van ", "over ", "op ", "rond ")
+        for (p in prefixes) {
+            if (p in titleNl) return titleNl.substringAfter(p)
+        }
+        return titleNl
+    }
+
+    fun buildAtmosphericQuote(puzzleNumber: Int, victimName: String): String {
+        val idx = kotlin.math.abs(puzzleNumber * 13 + victimName.hashCode()) % atmosphericQuoteTemplates.size
+        return atmosphericQuoteTemplates[idx]
+    }
+
     fun difficultyForPuzzleNumber(puzzleNumber: Int): Difficulty = when {
         puzzleNumber <= 2500 -> Difficulty.BEGINNER
         puzzleNumber <= 5000 -> Difficulty.GEVORDERD

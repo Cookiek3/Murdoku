@@ -60,7 +60,7 @@ private data class Studio3DPalette(
 private fun studio3DPalette(darkTheme: Boolean): Studio3DPalette {
     return if (darkTheme) {
         Studio3DPalette(
-            ink = Color(0xFF1A1714),
+            ink = Color(0xFF231E2E),
             shadowCore = Color(0x4818120C),
             shadowSoft = Color(0x2218120C),
             highlight = Color(0x5CEEE5D4),
@@ -93,10 +93,10 @@ private fun studio3DPalette(darkTheme: Boolean): Studio3DPalette {
         )
     } else {
         Studio3DPalette(
-            ink = Color(0xFF1D1915),
-            shadowCore = Color(0x4518120C),
-            shadowSoft = Color(0x2018120C),
-            highlight = Color(0x66FFFFFF),
+            ink = Color(0xFF231E2E),
+            shadowCore = Color(0x42181224),
+            shadowSoft = Color(0x1E181224),
+            highlight = Color(0x6BFFFFFF),
             woodBright = Color(0xFFE1AC7B),
             woodMid = Color(0xFFB2784A),
             woodDeep = Color(0xFF7D4E2B),

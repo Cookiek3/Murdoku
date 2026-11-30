@@ -37,10 +37,8 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +73,14 @@ import com.example.model.PuzzleSummary
 import com.example.ui.DailyPuzzleUiState
 import com.example.ui.DifficultyStat
 import com.example.ui.StatsUiState
+import com.example.ui.components.CluedokuComicCard
 import com.example.ui.components.PersonPortraitAvatar
+import com.example.ui.components.cluedokuBackdropBrush
+import com.example.ui.components.cluedokuBorderColor
+import com.example.ui.components.cluedokuInkColor
+import com.example.ui.theme.CluedokuCoral
+import com.example.ui.theme.CluedokuCream
+import com.example.ui.theme.FredokaFamily
 import com.example.ui.theme.JetBrainsMonoFamily
 import java.util.Locale
 
@@ -95,10 +100,14 @@ fun StatsScreen(
     var selectedSection by remember { mutableIntStateOf(0) } // 0 = Overzicht, 1 = Ranglijst
     var leaderboardDiffFilter by remember { mutableStateOf<Difficulty?>(null) }
 
+    val cardBorder = cluedokuBorderColor(darkTheme)
+    val cardShadow = cluedokuInkColor(darkTheme)
+    val cardBg = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(cluedokuBackdropBrush(darkTheme))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -109,16 +118,17 @@ fun StatsScreen(
         ) {
             Text(
                 text = "Statistieken & Ranglijst",
+                fontFamily = FredokaFamily,
                 style = MaterialTheme.typography.headlineMedium
             )
 
             // Detective overzichtskaart met circulaire voortgangsmeter & rang
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+            CluedokuComicCard(
+                cornerRadius = 18.dp,
+                backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else CluedokuCream,
+                borderColor = cardBorder,
+                shadowColor = cardShadow,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier
@@ -262,14 +272,17 @@ fun StatsScreen(
                 // Dagelijkse Puzzel Reeks kaart
                 DailyStreakStatsCard(
                     dailyPuzzleState = dailyPuzzleState,
+                    darkTheme = darkTheme,
                     onOpenDaily = { onOpenPuzzle(dailyPuzzleState.info.puzzleNumber) }
                 )
 
                 // Lege status tip wanneer er nog niets gespeeld is
                 if (stats.totalPlayed == 0) {
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    CluedokuComicCard(
+                        cornerRadius = 16.dp,
+                        backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+                        borderColor = cardBorder,
+                        shadowColor = cardShadow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -278,6 +291,7 @@ fun StatsScreen(
                         ) {
                             Text(
                                 text = "Nog geen zaken gespeeld",
+                                fontFamily = FredokaFamily,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -288,11 +302,16 @@ fun StatsScreen(
                             )
                             Button(
                                 onClick = onStartPlaying,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CluedokuCoral,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.testTag("stats_start_first_puzzle_button")
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Begin met puzzelen")
+                                Text("Begin met puzzelen", fontFamily = FredokaFamily)
                             }
                         }
                     }
@@ -312,6 +331,7 @@ fun StatsScreen(
                                 subtitle = "${stats.totalSolved} opgelost • ${stats.inProgressCount} bezig",
                                 icon = Icons.Rounded.FolderOpen,
                                 accent = MaterialTheme.colorScheme.primary,
+                                darkTheme = darkTheme,
                                 modifier = Modifier.weight(1f).testTag("stat_total_played")
                             )
                             StatKpiCard(
@@ -320,6 +340,7 @@ fun StatsScreen(
                                 subtitle = "van gestarte zaken opgelost",
                                 icon = Icons.Rounded.TrendingUp,
                                 accent = MaterialTheme.colorScheme.tertiary,
+                                darkTheme = darkTheme,
                                 modifier = Modifier.weight(1f).testTag("stat_completion_rate")
                             )
                             StatKpiCard(
@@ -328,6 +349,7 @@ fun StatsScreen(
                                 subtitle = "snelste: ${stats.fastestSolveSeconds?.let { formatDuration(it) } ?: "—"}",
                                 icon = Icons.Rounded.Timer,
                                 accent = MaterialTheme.colorScheme.secondary,
+                                darkTheme = darkTheme,
                                 modifier = Modifier.weight(1f).testTag("stat_avg_time")
                             )
                             StatKpiCard(
@@ -336,6 +358,7 @@ fun StatsScreen(
                                 subtitle = "gem: ${stats.averageScore?.let { "$it pt" } ?: "—"}",
                                 icon = Icons.Rounded.EmojiEvents,
                                 accent = MaterialTheme.colorScheme.primary,
+                                darkTheme = darkTheme,
                                 modifier = Modifier.weight(1f).testTag("stat_best_score")
                             )
                         }
@@ -351,6 +374,7 @@ fun StatsScreen(
                                     subtitle = "${stats.totalSolved} opgelost • ${stats.inProgressCount} bezig",
                                     icon = Icons.Rounded.FolderOpen,
                                     accent = MaterialTheme.colorScheme.primary,
+                                    darkTheme = darkTheme,
                                     modifier = Modifier.weight(1f).testTag("stat_total_played")
                                 )
                                 StatKpiCard(
@@ -359,6 +383,7 @@ fun StatsScreen(
                                     subtitle = "${formatPercent(stats.overallCompletionPercent)} van totaal",
                                     icon = Icons.Rounded.TrendingUp,
                                     accent = MaterialTheme.colorScheme.tertiary,
+                                    darkTheme = darkTheme,
                                     modifier = Modifier.weight(1f).testTag("stat_completion_rate")
                                 )
                             }
@@ -372,6 +397,7 @@ fun StatsScreen(
                                     subtitle = "snelste: ${stats.fastestSolveSeconds?.let { formatDuration(it) } ?: "—"}",
                                     icon = Icons.Rounded.Timer,
                                     accent = MaterialTheme.colorScheme.secondary,
+                                    darkTheme = darkTheme,
                                     modifier = Modifier.weight(1f).testTag("stat_avg_time")
                                 )
                                 StatKpiCard(
@@ -380,6 +406,7 @@ fun StatsScreen(
                                     subtitle = "gem: ${stats.averageScore?.let { "$it pt" } ?: "—"}",
                                     icon = Icons.Rounded.EmojiEvents,
                                     accent = MaterialTheme.colorScheme.primary,
+                                    darkTheme = darkTheme,
                                     modifier = Modifier.weight(1f).testTag("stat_best_score")
                                 )
                             }
@@ -390,6 +417,7 @@ fun StatsScreen(
                 // Per moeilijkheidsgraad sectie (2x2 op tablet, gestapeld op smartphone)
                 Text(
                     text = "Prestaties per moeilijkheidsgraad",
+                    fontFamily = FredokaFamily,
                     style = MaterialTheme.typography.titleLarge
                 )
 
@@ -404,6 +432,7 @@ fun StatsScreen(
                                     pair.forEach { item ->
                                         DifficultyStatCard(
                                             stat = item,
+                                            darkTheme = darkTheme,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -416,7 +445,7 @@ fun StatsScreen(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             stats.difficultyStats.forEach { item ->
-                                DifficultyStatCard(stat = item)
+                                DifficultyStatCard(stat = item, darkTheme = darkTheme)
                             }
                         }
                     }
@@ -430,19 +459,20 @@ fun StatsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Box(modifier = Modifier.weight(1f)) { ScoringRulesCard() }
-                            Box(modifier = Modifier.weight(1f)) { DetectiveRankLadderCard(totalScore = stats.totalScore) }
+                            Box(modifier = Modifier.weight(1f)) { ScoringRulesCard(darkTheme = darkTheme) }
+                            Box(modifier = Modifier.weight(1f)) { DetectiveRankLadderCard(totalScore = stats.totalScore, darkTheme = darkTheme) }
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ScoringRulesCard()
-                            DetectiveRankLadderCard(totalScore = stats.totalScore)
+                            ScoringRulesCard(darkTheme = darkTheme)
+                            DetectiveRankLadderCard(totalScore = stats.totalScore, darkTheme = darkTheme)
                         }
                     }
                 }
 
                 Text(
                     text = "Top Scores Ranglijst",
+                    fontFamily = FredokaFamily,
                     style = MaterialTheme.typography.titleLarge
                 )
 
@@ -479,12 +509,12 @@ fun StatsScreen(
                 }
 
                 if (filteredEntries.isEmpty()) {
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                    CluedokuComicCard(
+                        cornerRadius = 16.dp,
+                        backgroundColor = cardBg,
+                        borderColor = cardBorder,
+                        shadowColor = cardShadow,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
@@ -523,6 +553,7 @@ fun StatsScreen(
                                             LeaderboardEntryCard(
                                                 rank = indexed.index + 1,
                                                 entry = indexed.value,
+                                                darkTheme = darkTheme,
                                                 onClick = { onOpenPuzzle(indexed.value.puzzleNumber) },
                                                 modifier = Modifier.weight(1f)
                                             )
@@ -539,6 +570,7 @@ fun StatsScreen(
                                     LeaderboardEntryCard(
                                         rank = idx + 1,
                                         entry = entry,
+                                        darkTheme = darkTheme,
                                         onClick = { onOpenPuzzle(entry.puzzleNumber) }
                                     )
                                 }
@@ -556,14 +588,16 @@ fun StatsScreen(
 @Composable
 private fun DailyStreakStatsCard(
     dailyPuzzleState: DailyPuzzleUiState,
+    darkTheme: Boolean,
     onOpenDaily: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    CluedokuComicCard(
+        cornerRadius = 16.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .testTag("stats_daily_streak_card")
     ) {
         Row(
@@ -625,13 +659,13 @@ private fun DailyStreakStatsCard(
 }
 
 @Composable
-private fun ScoringRulesCard() {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+private fun ScoringRulesCard(darkTheme: Boolean) {
+    CluedokuComicCard(
+        cornerRadius = 16.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -648,6 +682,7 @@ private fun ScoringRulesCard() {
                 )
                 Text(
                     text = "Puntensysteem",
+                    fontFamily = FredokaFamily,
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -676,14 +711,14 @@ private fun ScoringRulesCard() {
 }
 
 @Composable
-private fun DetectiveRankLadderCard(totalScore: Int) {
+private fun DetectiveRankLadderCard(totalScore: Int, darkTheme: Boolean) {
     val current = MurdokuScoring.rankForTotalScore(totalScore)
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+    CluedokuComicCard(
+        cornerRadius = 16.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -744,6 +779,7 @@ private fun DetectiveRankLadderCard(totalScore: Int) {
 private fun LeaderboardEntryCard(
     rank: Int,
     entry: PuzzleSummary,
+    darkTheme: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -760,14 +796,14 @@ private fun LeaderboardEntryCard(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    CluedokuComicCard(
+        cornerRadius = 14.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
             .testTag("leaderboard_row_${entry.puzzleNumber}")
     ) {
         Row(
@@ -880,12 +916,15 @@ private fun StatKpiCard(
     subtitle: String,
     icon: ImageVector,
     accent: Color,
+    darkTheme: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+    CluedokuComicCard(
+        cornerRadius = 14.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -926,6 +965,7 @@ private fun StatKpiCard(
 @Composable
 private fun DifficultyStatCard(
     stat: DifficultyStat,
+    darkTheme: Boolean,
     modifier: Modifier = Modifier
 ) {
     val accent = when (stat.difficulty) {
@@ -935,12 +975,13 @@ private fun DifficultyStatCard(
         Difficulty.EXPERT -> MaterialTheme.colorScheme.primary
     }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    CluedokuComicCard(
+        cornerRadius = 16.dp,
+        backgroundColor = if (darkTheme) MaterialTheme.colorScheme.surface else Color.White,
+        borderColor = cluedokuBorderColor(darkTheme),
+        shadowColor = cluedokuInkColor(darkTheme),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .testTag("diff_stat_${stat.difficulty.name.lowercase()}")
     ) {
         Column(
